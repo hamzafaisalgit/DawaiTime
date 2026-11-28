@@ -26,7 +26,7 @@ import {
 } from '@/services/pharmacy';
 import { pickImage, PermissionDeniedError, type ImageSource } from '@/services/storage';
 import { useAuthStore } from '@/stores/authStore';
-import { shared, spacing } from '@/theme';
+import { spacing, useColors, useThemedStyles, type RoleTheme } from '@/theme';
 import type { DocType } from '@/types/models';
 
 interface FieldErrors {
@@ -36,6 +36,8 @@ interface FieldErrors {
 }
 
 export default function PharmacyRegisterScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const queryClient = useQueryClient();
   const profile = useAuthStore((s) => s.profile);
   const pharmacy = useAuthStore((s) => s.pharmacy);
@@ -71,7 +73,8 @@ export default function PharmacyRegisterScreen() {
     pharmacistName.trim() !== pharmacy.pharmacist_name ||
     address.trim() !== pharmacy.address ||
     ntn.trim() !== (pharmacy.ntn ?? '');
-  const canSubmit = Boolean(pharmacy) && uploaded.size === DOCUMENT_TYPES.length && ntn.trim() !== '';
+  const detailsReady = Boolean(pharmacy) && uploaded.size === DOCUMENT_TYPES.length && ntn.trim() !== '';
+  const canSubmit = detailsReady && hasLocation;
 
   const validate = (): boolean => {
     const found: FieldErrors = {};
@@ -180,7 +183,12 @@ export default function PharmacyRegisterScreen() {
             loading={submitting}
             disabled={!canSubmit || saving || uploadingType !== null}
           />
-          {!canSubmit ? (
+          {!hasLocation ? (
+            <Text variant="caption" color={shared.danger} align="center">
+              Pin your shop&apos;s location so nearby patients can find you.
+            </Text>
+          ) : null}
+          {!detailsReady ? (
             <Text variant="caption" color={shared.textSecondary} align="center">
               Upload all 4 documents and add your NTN number to submit.
             </Text>
@@ -272,7 +280,8 @@ export default function PharmacyRegisterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  noteCard: { backgroundColor: shared.warningBg, borderColor: shared.warningBg },
-  locationRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    noteCard: { backgroundColor: colors.warningBg, borderColor: colors.warningBg },
+    locationRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
+  });

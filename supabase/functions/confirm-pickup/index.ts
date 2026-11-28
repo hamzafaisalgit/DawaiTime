@@ -18,9 +18,20 @@ interface ReservationRow {
   prescription_id: string;
   pickup_code: string;
   held_until: string;
-  status: 'reserved' | 'collected' | 'expired';
+  status: 'reserved' | 'collected' | 'expired' | 'cancelled';
   collected_at: string | null;
   quote: { total_price: number | null; note: string | null; lines: QuoteLine[] } | null;
+}
+
+const CANCELLED_MESSAGE = 'This reservation was cancelled by the patient';
+
+async function ownsPharmacy(pharmacyId: string, userId: string): Promise<boolean> {
+  const { data } = await adminClient()
+    .from('pharmacies')
+    .select('owner_id')
+    .eq('id', pharmacyId)
+    .maybeSingle();
+  return Boolean(data && data.owner_id === userId);
 }
 
 interface ItemRow {
@@ -63,15 +74,26 @@ Deno.serve(async (req) => {
     .eq(token ? 'qr_token' : 'pickup_code', token || code)
     .maybeSingle();
   const reservation = data as ReservationRow | null;
-  if (!reservation) return errorResponse('No reservation matches this code', 404, 'not_found');
+  if (!reservation) {
+    // The patient deleted the prescription, which removed the reservation itself.
+    const { data: cancelled } = await admin
+      .from('reservation_cancellations')
+      .select('pharmacy_id')
+      .eq(token ? 'qr_token' : 'pickup_code', token || code)
+      .order('cancelled_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (cancelled && (await ownsPharmacy(cancelled.pharmacy_id, caller.user.id))) {
+      return errorResponse(CANCELLED_MESSAGE, 410, 'cancelled');
+    }
+    return errorResponse('No reservation matches this code', 404, 'not_found');
+  }
 
-  const { data: pharmacy } = await admin
-    .from('pharmacies')
-    .select('owner_id')
-    .eq('id', reservation.pharmacy_id)
-    .maybeSingle();
-  if (!pharmacy || pharmacy.owner_id !== caller.user.id) {
+  if (!(await ownsPharmacy(reservation.pharmacy_id, caller.user.id))) {
     return errorResponse('This reservation is for a different pharmacy', 403, 'wrong_pharmacy');
+  }
+  if (reservation.status === 'cancelled') {
+    return errorResponse(CANCELLED_MESSAGE, 410, 'cancelled');
   }
 
   const expired =

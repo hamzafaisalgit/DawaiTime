@@ -11,7 +11,7 @@ import {
   type PermissionStatus,
 } from '@/services/alarmPermissions';
 import { showToast } from '@/stores/bannerStore';
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { spacing, useColors, useRoleTheme } from '@/theme';
 
 const STATUS_BADGE: Record<PermissionStatus, { label: string; tone: BadgeTone }> = {
   ok: { label: 'Ready', tone: 'success' },
@@ -21,6 +21,7 @@ const STATUS_BADGE: Record<PermissionStatus, { label: string; tone: BadgeTone }>
 };
 
 export default function AlarmSetupScreen() {
+  const shared = useColors();
   const theme = useRoleTheme();
   const [items, setItems] = useState<PermissionItem[] | null>(null);
   const [failed, setFailed] = useState(false);

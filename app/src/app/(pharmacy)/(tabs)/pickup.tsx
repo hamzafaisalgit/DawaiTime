@@ -22,7 +22,7 @@ import {
   type PickupKey,
   type PickupLookup,
 } from '@/services/pharmacyInbox';
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { spacing, useColors, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 
 const QR_PREFIX = 'dawaiyaad:pickup:';
 
@@ -31,6 +31,7 @@ const PICKUP_ERRORS: Record<string, string> = {
   wrong_pharmacy: 'This reservation is for a different pharmacy.',
   already_collected: 'This order was already handed over.',
   expired: 'This reservation has expired. Ask the patient to reserve again.',
+  cancelled: 'This reservation was cancelled by the patient.',
   bad_request: 'That is not a valid pickup code. Codes look like DY-1234.',
 };
 
@@ -55,6 +56,8 @@ function OrderDetails({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const theme = useRoleTheme();
   const status = order.reservation.status;
   const available = order.items.filter((i) => i.availability !== 'out');
@@ -130,6 +133,8 @@ function OrderDetails({
 }
 
 export default function PickupScanScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const [permission, requestPermission] = useCameraPermissions();
   const [focused, setFocused] = useState(false);
   const [manual, setManual] = useState(false);
@@ -305,24 +310,25 @@ export default function PickupScanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  totalRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: shared.border, paddingTop: spacing.sm },
-  cameraWrap: {
-    height: 320,
-    borderRadius: 16,
-    overflow: 'hidden',
-    backgroundColor: '#000',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  frame: {
-    width: 200,
-    height: 200,
-    borderRadius: 20,
-    borderWidth: 3,
-    borderColor: shared.white,
-  },
-  busy: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.4)' },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+    totalRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
+    cameraWrap: {
+      height: 320,
+      borderRadius: 16,
+      overflow: 'hidden',
+      backgroundColor: '#000',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    frame: {
+      width: 200,
+      height: 200,
+      borderRadius: 20,
+      borderWidth: 3,
+      borderColor: colors.white,
+    },
+    busy: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.4)' },
+  });

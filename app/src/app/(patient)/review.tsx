@@ -15,6 +15,7 @@ import {
   TextField,
 } from '@/components';
 import { MedicineCard } from '@/components/MedicineCard';
+import { PrescriptionMenu } from '@/components/PrescriptionActions';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { useItemsEditor, type SaveState } from '@/hooks/useItemsEditor';
 import { errorMessage } from '@/lib/errors';
@@ -27,7 +28,7 @@ import {
   updateDoctorName,
   type PrescriptionWithItems,
 } from '@/services/prescriptions';
-import { shared, spacing } from '@/theme';
+import { spacing, useColors, useThemedStyles, type RoleTheme } from '@/theme';
 
 const READ_ERRORS: Record<string, { title: string; message: string }> = {
   not_a_prescription: {
@@ -53,6 +54,7 @@ const DEFAULT_READ_ERROR = {
 };
 
 export default function ReviewScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { id, ocrError } = useLocalSearchParams<{ id: string; ocrError?: string }>();
   const query = useQuery({
     queryKey: ['prescription', id],
@@ -92,6 +94,8 @@ export default function ReviewScreen() {
 }
 
 function SaveIndicator({ state }: { state: SaveState }) {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   if (state === 'idle') return null;
   const label = state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : 'Not saved';
   const color = state === 'error' ? shared.danger : shared.textSecondary;
@@ -112,6 +116,8 @@ interface ReviewEditorProps {
 }
 
 function ReviewEditor({ prescription, initialError, onReload }: ReviewEditorProps) {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const queryClient = useQueryClient();
   const editor = useItemsEditor(prescription.id, prescription.prescription_items);
   const [doctorName, setDoctorName] = useState(prescription.doctor_name ?? '');
@@ -203,7 +209,12 @@ function ReviewEditor({ prescription, initialError, onReload }: ReviewEditorProp
         <AppHeader
           title="Review medicines"
           subtitle="Check every line against the photo"
-          right={<SaveIndicator state={editor.saveState} />}
+          right={
+            <>
+              <SaveIndicator state={editor.saveState} />
+              <PrescriptionMenu prescriptionId={prescription.id} />
+            </>
+          }
         />
       }
       footer={
@@ -313,12 +324,13 @@ function ReviewEditor({ prescription, initialError, onReload }: ReviewEditorProp
   );
 }
 
-const styles = StyleSheet.create({
-  loading: { marginTop: spacing.xxxl },
-  flex: { flex: 1, gap: spacing.xs },
-  photoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  thumb: { width: 72, height: 96, borderRadius: 12, backgroundColor: shared.border },
-  thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
-  failure: { backgroundColor: shared.warningBg, borderColor: shared.warningBg },
-  saveIndicator: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: spacing.sm },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    loading: { marginTop: spacing.xxxl },
+    flex: { flex: 1, gap: spacing.xs },
+    photoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    thumb: { width: 72, height: 96, borderRadius: 12, backgroundColor: colors.border },
+    thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
+    failure: { backgroundColor: colors.warningBg, borderColor: colors.warningBg },
+    saveIndicator: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: spacing.sm },
+  });

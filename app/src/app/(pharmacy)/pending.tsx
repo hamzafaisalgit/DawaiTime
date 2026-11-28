@@ -15,7 +15,7 @@ import {
 } from '@/components';
 import { errorMessage } from '@/lib/errors';
 import { useAuthStore } from '@/stores/authStore';
-import { shared, spacing } from '@/theme';
+import { spacing, useColors, useThemedStyles, type RoleTheme } from '@/theme';
 import type { PharmacyStatus } from '@/types/models';
 
 const SUPPORT_CONTACT = 'support@dawaiyaad.app';
@@ -52,6 +52,8 @@ function timelineFor(status: PharmacyStatus, submittedAt: string | null): Timeli
 }
 
 export default function PharmacyPendingScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const pharmacy = useAuthStore((s) => s.pharmacy);
   const refreshPharmacy = useAuthStore((s) => s.refreshPharmacy);
   const signOut = useAuthStore((s) => s.signOut);
@@ -142,8 +144,9 @@ export default function PharmacyPendingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  statusRow: { gap: spacing.sm },
-  infoRequested: { backgroundColor: shared.warningBg, borderColor: shared.warningBg },
-  rejected: { backgroundColor: shared.dangerBg, borderColor: shared.dangerBg },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    statusRow: { gap: spacing.sm },
+    infoRequested: { backgroundColor: colors.warningBg, borderColor: colors.warningBg },
+    rejected: { backgroundColor: colors.dangerBg, borderColor: colors.dangerBg },
+  });

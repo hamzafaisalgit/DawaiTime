@@ -23,6 +23,8 @@ export interface ActiveSchedule {
   createdAt: string;
   doctorName: string | null;
   verifiedBy: string | null;
+  // The person a caregiver gives these medicines to; null for patients' own prescriptions.
+  recipient: { id: string; name: string; relation: string } | null;
   items: (PrescriptionItem & { alarms: Alarm[] })[];
 }
 
@@ -39,6 +41,9 @@ export interface DoseRef {
   totalDays: number | null;
   verified: boolean;
   pharmacyName: string | null;
+  recipientId: string | null;
+  recipientName: string | null;
+  recipientRelation: string | null;
 }
 
 export interface AlarmEntry extends DoseEntry {
@@ -60,7 +65,7 @@ export async function loadActiveSchedules(): Promise<ActiveSchedule[]> {
   const { data, error } = await supabase
     .from('prescriptions')
     .select(
-      'id, created_at, doctor_name, pharmacy:pharmacies!prescriptions_verified_by_pharmacy_id_fkey(name), prescription_items(*, alarms(*))',
+      'id, created_at, doctor_name, pharmacy:pharmacies!prescriptions_verified_by_pharmacy_id_fkey(name), recipient:care_recipients(id, name, relation), prescription_items(*, alarms(*))',
     )
     .eq('status', 'active')
     .order('created_at', { ascending: false });
@@ -70,6 +75,7 @@ export async function loadActiveSchedules(): Promise<ActiveSchedule[]> {
     createdAt: rx.created_at,
     doctorName: rx.doctor_name,
     verifiedBy: one(rx.pharmacy)?.name ?? null,
+    recipient: one(rx.recipient),
     items: rx.prescription_items,
   }));
 }
@@ -117,6 +123,9 @@ export function buildEntries(schedules: ActiveSchedule[]): AlarmEntry[] {
             totalDays: item.duration_days,
             verified: schedule.verifiedBy !== null,
             pharmacyName: schedule.verifiedBy,
+            recipientId: schedule.recipient?.id ?? null,
+            recipientName: schedule.recipient?.name ?? null,
+            recipientRelation: schedule.recipient?.relation ?? null,
           },
         });
       }

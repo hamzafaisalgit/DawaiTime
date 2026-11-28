@@ -1,6 +1,6 @@
 import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
 
-import { shared, textVariants, urduText, type TextVariant } from '@/theme';
+import { textVariants, urduText, useColors, type TextVariant } from '@/theme';
 
 interface TextProps extends RNTextProps {
   variant?: TextVariant;
@@ -8,8 +8,11 @@ interface TextProps extends RNTextProps {
   align?: 'left' | 'center' | 'right';
 }
 
-export function Text({ variant = 'body', color = shared.text, align, style, ...rest }: TextProps) {
-  return <RNText style={[textVariants[variant], { color, textAlign: align }, style]} {...rest} />;
+export function Text({ variant = 'body', color, align, style, ...rest }: TextProps) {
+  const colors = useColors();
+  return (
+    <RNText style={[textVariants[variant], { color: color ?? colors.text, textAlign: align }, style]} {...rest} />
+  );
 }
 
 interface UrduTextProps extends RNTextProps {
@@ -18,6 +21,7 @@ interface UrduTextProps extends RNTextProps {
   color?: string;
 }
 
-export function UrduText({ size = 18, bold, color = shared.text, style, ...rest }: UrduTextProps) {
-  return <RNText style={[urduText(size, bold), { color }, style]} {...rest} />;
+export function UrduText({ size = 18, bold, color, style, ...rest }: UrduTextProps) {
+  const colors = useColors();
+  return <RNText style={[urduText(size, bold), { color: color ?? colors.text }, style]} {...rest} />;
 }

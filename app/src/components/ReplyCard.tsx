@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { formatKm, formatRupees, minutesBetween } from '@/lib/format';
 import type { ReplyRow } from '@/services/requests';
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { spacing, useColors, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 import type { CorrectableField, PrescriptionItem, QuoteLine } from '@/types/models';
 
 import { Badge } from './Badge';
@@ -25,6 +25,8 @@ export function availableLines(lines: QuoteLine[]): QuoteLine[] {
 }
 
 function AvailabilityChip({ line, name }: { line: QuoteLine; name: string }) {
+  const shared = useColors();
+  const styles = useThemedStyles(makeStyles);
   const config =
     line.availability === 'in_stock'
       ? { symbol: '✓', bg: shared.successBg, fg: shared.successText, text: name }
@@ -58,6 +60,8 @@ interface ReplyCardProps {
 
 export function ReplyCard({ reply, items, selected, onPress }: ReplyCardProps) {
   const theme = useRoleTheme();
+  const styles = useThemedStyles(makeStyles);
+  const shared = theme.colors;
   const quote = reply.quote;
   if (!quote) return null;
 
@@ -146,18 +150,19 @@ export function ReplyCard({ reply, items, selected, onPress }: ReplyCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  flex: { flex: 1 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 999 },
-  totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  corrections: {
-    gap: 2,
-    padding: spacing.sm,
-    borderRadius: 12,
-    backgroundColor: shared.surface,
-    borderWidth: 1,
-    borderColor: shared.border,
-  },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    flex: { flex: 1 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+    chip: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 999 },
+    totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    corrections: {
+      gap: 2,
+      padding: spacing.sm,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+  });

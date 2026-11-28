@@ -93,3 +93,22 @@ export async function setAcceptingRequests(pharmacyId: string, accepting: boolea
   if (error) throw error;
   return data;
 }
+
+// All an approved pharmacy may change about itself (besides pausing requests).
+export async function updateLocation(
+  pharmacyId: string,
+  address: string,
+  coords: Coordinates | null,
+): Promise<Pharmacy> {
+  const { data, error } = await supabase
+    .from('pharmacies')
+    .update({
+      address: address.trim(),
+      ...(coords ? { location: toGeographyPoint(coords) } : {}),
+    })
+    .eq('id', pharmacyId)
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data;
+}

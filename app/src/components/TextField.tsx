@@ -1,7 +1,7 @@
 import { forwardRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
-import { fonts, radii, shared, sizes, spacing, useRoleTheme } from '@/theme';
+import { fonts, radii, sizes, spacing, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 
 import { Text } from './Text';
 
@@ -16,6 +16,8 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
   ref,
 ) {
   const theme = useRoleTheme();
+  const styles = useThemedStyles(makeStyles);
+  const shared = theme.colors;
   const [focused, setFocused] = useState(false);
   const borderColor = error ? shared.danger : focused ? theme.accent : shared.border;
 
@@ -54,17 +56,18 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
   );
 });
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs + 2 },
-  input: {
-    minHeight: sizes.inputHeight,
-    borderWidth: 1,
-    borderRadius: radii.input,
-    backgroundColor: shared.surface,
-    paddingHorizontal: spacing.md + 2,
-    fontFamily: fonts.medium,
-    fontSize: 15,
-    color: shared.text,
-  },
-  multiline: { minHeight: 96, paddingVertical: spacing.md, textAlignVertical: 'top' },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    wrap: { gap: spacing.xs + 2 },
+    input: {
+      minHeight: sizes.inputHeight,
+      borderWidth: 1,
+      borderRadius: radii.input,
+      backgroundColor: colors.surface,
+      paddingHorizontal: spacing.md + 2,
+      fontFamily: fonts.medium,
+      fontSize: 15,
+      color: colors.text,
+    },
+    multiline: { minHeight: 96, paddingVertical: spacing.md, textAlignVertical: 'top' },
+  });

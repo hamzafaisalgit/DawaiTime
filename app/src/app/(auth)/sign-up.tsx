@@ -5,7 +5,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { AppHeader, Badge, Button, Screen, Text, TextField } from '@/components';
 import { authErrorMessage } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
-import { rolePalettes, shared, spacing } from '@/theme';
+import { spacing, useColors, useRoleTheme } from '@/theme';
 import type { UserRole } from '@/types/models';
 
 type SignupRole = Exclude<UserRole, 'admin'>;
@@ -42,9 +42,10 @@ function validate(fullName: string, phone: string, email: string, password: stri
 }
 
 export default function SignUpScreen() {
+  const shared = useColors();
   const params = useLocalSearchParams<{ role?: string }>();
   const role = parseRole(params.role);
-  const accent = rolePalettes[role === 'pharmacy' ? 'pharmacy' : 'patient'].accent;
+  const accent = useRoleTheme(role === 'pharmacy' ? 'pharmacy' : 'patient').accent;
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');

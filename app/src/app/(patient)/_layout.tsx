@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import { useEffect } from 'react';
 
 import { initialAlarmCheck, useAlarmMaintenance, useAlarmRouting } from '@/hooks/useAlarms';
+import { useCareRecipients } from '@/hooks/useCareRecipients';
 import { useRealtime } from '@/hooks/useRealtime';
 import { supabase } from '@/lib/supabase';
 import { isSetupDone } from '@/services/alarmPermissions';
@@ -78,12 +79,31 @@ function useFirstRunAlarmSetup(patientId: string | undefined) {
   }, [patientId]);
 }
 
+// Caregivers with nobody in their list are asked who they care for (after sign-up, or after
+// removing the last person). Patients never see this.
+function useCareSetupGate() {
+  const { isCaregiver, recipients, query } = useCareRecipients();
+  const needsSetup = isCaregiver && query.isSuccess && recipients.length === 0;
+
+  useEffect(() => {
+    if (!needsSetup) return;
+    let active = true;
+    initialAlarmCheck().then((alarmOpened) => {
+      if (active && !alarmOpened) router.push('/care-setup');
+    });
+    return () => {
+      active = false;
+    };
+  }, [needsSetup]);
+}
+
 export default function PatientLayout() {
   const patientId = useAuthStore((s) => s.profile?.id);
   usePatientLiveUpdates(patientId);
   useAlarmMaintenance(patientId);
   useAlarmRouting(Boolean(patientId));
   useFirstRunAlarmSetup(patientId);
+  useCareSetupGate();
 
   return (
     <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>

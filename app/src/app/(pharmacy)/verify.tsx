@@ -23,7 +23,7 @@ import {
   type VerifyData,
 } from '@/services/pharmacyInbox';
 import { showToast } from '@/stores/bannerStore';
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { spacing, useColors, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 import type { QuoteVerdict } from '@/types/models';
 
 function initialLines(data: VerifyData): Record<string, LineState> {
@@ -52,6 +52,7 @@ function parsePrice(value: string): number | null {
 }
 
 export default function VerifyScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { requestId } = useLocalSearchParams<{ requestId: string }>();
   const query = useQuery({
     queryKey: ['verify', requestId],
@@ -80,6 +81,8 @@ export default function VerifyScreen() {
 }
 
 function VerifyForm({ data }: { data: VerifyData }) {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const theme = useRoleTheme();
   const queryClient = useQueryClient();
   const now = useNow(1000);
@@ -253,14 +256,15 @@ function VerifyForm({ data }: { data: VerifyData }) {
   );
 }
 
-const styles = StyleSheet.create({
-  loading: { marginTop: spacing.xxxl },
-  flex: { flex: 1 },
-  countdown: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: spacing.sm },
-  photo: { width: '100%', height: 220, borderRadius: 12, backgroundColor: shared.border },
-  noPhoto: { alignItems: 'center', justifyContent: 'center' },
-  expired: { backgroundColor: shared.dangerBg, borderColor: shared.dangerBg },
-  summary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  actions: { flexDirection: 'row', gap: spacing.sm },
-  unreadable: { paddingHorizontal: spacing.lg },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    loading: { marginTop: spacing.xxxl },
+    flex: { flex: 1 },
+    countdown: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: spacing.sm },
+    photo: { width: '100%', height: 220, borderRadius: 12, backgroundColor: colors.border },
+    noPhoto: { alignItems: 'center', justifyContent: 'center' },
+    expired: { backgroundColor: colors.dangerBg, borderColor: colors.dangerBg },
+    summary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    actions: { flexDirection: 'row', gap: spacing.sm },
+    unreadable: { paddingHorizontal: spacing.lg },
+  });

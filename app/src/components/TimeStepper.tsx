@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { formatClock } from '@/lib/time';
-import { radii, shared, sizes, spacing, useRoleTheme } from '@/theme';
+import { radii, sizes, spacing, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 
 import { IconButton } from './IconButton';
 import { Text } from './Text';
@@ -15,6 +15,7 @@ interface TimeStepperProps {
 
 export function TimeStepper({ label, minutes, onChange, step = 15 }: TimeStepperProps) {
   const theme = useRoleTheme();
+  const styles = useThemedStyles(makeStyles);
 
   return (
     <View style={styles.row}>
@@ -42,16 +43,17 @@ export function TimeStepper({ label, minutes, onChange, step = 15 }: TimeStepper
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: sizes.touch, gap: spacing.sm },
-  label: { flex: 1 },
-  control: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: shared.border,
-    borderRadius: radii.input,
-    backgroundColor: shared.surface,
-  },
-  value: { minWidth: 84 },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', minHeight: sizes.touch, gap: spacing.sm },
+    label: { flex: 1 },
+    control: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radii.input,
+      backgroundColor: colors.surface,
+    },
+    value: { minWidth: 84 },
+  });

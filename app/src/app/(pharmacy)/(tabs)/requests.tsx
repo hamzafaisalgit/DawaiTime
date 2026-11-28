@@ -18,9 +18,15 @@ import { useNow } from '@/hooks/useNow';
 import { errorMessage } from '@/lib/errors';
 import { formatClockTime, formatCountdown, formatKm, formatRupees } from '@/lib/format';
 import { setAcceptingRequests } from '@/services/pharmacy';
-import { listInbox, patientLabel, type InboxRequest } from '@/services/pharmacyInbox';
+import {
+  listCancellations,
+  listInbox,
+  patientLabel,
+  type CancelledReservation,
+  type InboxRequest,
+} from '@/services/pharmacyInbox';
 import { useAuthStore } from '@/stores/authStore';
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { spacing, useColors, useRoleTheme } from '@/theme';
 import type { QuoteVerdict } from '@/types/models';
 
 type Tab = 'new' | 'replied' | 'reserved';
@@ -53,6 +59,7 @@ function PatientLabel({ requestId }: { requestId: string }) {
 }
 
 function RequestCard({ request, now }: { request: InboxRequest; now: number }) {
+  const shared = useColors();
   const theme = useRoleTheme();
   const tab = tabOf(request, now);
   const distance = formatKm(request.distance_km);
@@ -95,7 +102,11 @@ function RequestCard({ request, now }: { request: InboxRequest; now: number }) {
 
       {tab === 'replied' && request.quote ? (
         <View style={styles.meta}>
-          <Badge {...VERDICT_BADGE[request.quote.verdict]} />
+          {request.status === 'cancelled' ? (
+            <Badge label="Cancelled by patient" tone="danger" icon="x" />
+          ) : (
+            <Badge {...VERDICT_BADGE[request.quote.verdict]} />
+          )}
           {request.quote.verdict !== 'unreadable' ? (
             <Text variant="bodyStrong" color={shared.price}>
               {formatRupees(request.quote.total_price)}
@@ -114,6 +125,8 @@ function RequestCard({ request, now }: { request: InboxRequest; now: number }) {
           </Text>
           {request.reservation.status === 'collected' ? (
             <Badge label="Handed over" tone="success" icon="check" />
+          ) : request.reservation.status === 'cancelled' ? (
+            <Badge label="Cancelled by patient" tone="danger" icon="x" />
           ) : (
             <Badge label={`Held until ${formatClockTime(request.reservation.held_until)}`} tone="info" />
           )}
@@ -123,7 +136,36 @@ function RequestCard({ request, now }: { request: InboxRequest; now: number }) {
   );
 }
 
+function CancelledCard({ item }: { item: CancelledReservation }) {
+  const shared = useColors();
+
+  return (
+    <Card accessibilityLabel={`Reservation ${item.pickup_code} cancelled by the patient`}>
+      <View style={styles.flex}>
+        <Text variant="bodyStrong" numberOfLines={1}>
+          {item.patient_label}
+        </Text>
+        <Text variant="caption" color={shared.textSecondary}>
+          {item.item_count} {item.item_count === 1 ? 'medicine' : 'medicines'}
+        </Text>
+      </View>
+      <View style={styles.meta}>
+        <Text variant="heading" color={shared.textMuted}>
+          {item.pickup_code}
+        </Text>
+        <Badge label="Cancelled by patient" tone="danger" icon="x" />
+        <Text variant="caption" color={shared.textSecondary}>
+          {formatClockTime(item.cancelled_at)}
+        </Text>
+      </View>
+    </Card>
+  );
+}
+
+type Row = { kind: 'request'; request: InboxRequest } | { kind: 'cancelled'; item: CancelledReservation };
+
 export default function RequestsScreen() {
+  const shared = useColors();
   const theme = useRoleTheme();
   const pharmacy = useAuthStore((s) => s.pharmacy);
   const setPharmacy = useAuthStore((s) => s.setPharmacy);
@@ -136,14 +178,24 @@ export default function RequestsScreen() {
     queryFn: () => listInbox(pharmacy?.id ?? ''),
     enabled: Boolean(pharmacy),
   });
+  const cancellations = useQuery({
+    queryKey: ['cancellations', pharmacy?.id],
+    queryFn: () => listCancellations(pharmacy?.id ?? ''),
+    enabled: Boolean(pharmacy),
+  });
 
   const all = inbox.data ?? [];
+  const cancelled = cancellations.data ?? [];
   const counts: Record<Tab, number> = { new: 0, replied: 0, reserved: 0 };
   for (const request of all) {
     const t = tabOf(request, now);
     if (t) counts[t] += 1;
   }
-  const visible = all.filter((r) => tabOf(r, now) === tab);
+  counts.reserved += cancelled.length;
+  const visible: Row[] = [
+    ...all.filter((r) => tabOf(r, now) === tab).map((request) => ({ kind: 'request' as const, request })),
+    ...(tab === 'reserved' ? cancelled.map((item) => ({ kind: 'cancelled' as const, item })) : []),
+  ];
 
   const toggleOpen = async (open: boolean) => {
     if (!pharmacy) return;
@@ -205,16 +257,25 @@ export default function RequestsScreen() {
 
       <FlatList
         data={visible}
-        keyExtractor={(r) => r.id}
+        keyExtractor={(row) => (row.kind === 'request' ? row.request.id : `cancelled-${row.item.id}`)}
         contentContainerStyle={styles.list}
         refreshControl={
           <RefreshControl
             refreshing={inbox.isRefetching}
-            onRefresh={() => void inbox.refetch()}
+            onRefresh={() => {
+              void inbox.refetch();
+              void cancellations.refetch();
+            }}
             colors={[theme.accent]}
           />
         }
-        renderItem={({ item }) => <RequestCard request={item} now={now} />}
+        renderItem={({ item }) =>
+          item.kind === 'request' ? (
+            <RequestCard request={item.request} now={now} />
+          ) : (
+            <CancelledCard item={item.item} />
+          )
+        }
         ListEmptyComponent={
           inbox.isPending ? (
             <ActivityIndicator color={theme.accent} style={styles.loading} />

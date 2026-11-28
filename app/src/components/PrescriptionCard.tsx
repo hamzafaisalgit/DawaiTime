@@ -2,7 +2,7 @@ import { Image, StyleSheet, View } from 'react-native';
 
 import { rxStatusBadge } from '@/lib/rxStatus';
 import type { PrescriptionSummary } from '@/services/prescriptions';
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { spacing, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 
 import { Badge } from './Badge';
 import { Card } from './Card';
@@ -13,10 +13,21 @@ interface PrescriptionCardProps {
   prescription: PrescriptionSummary;
   photoUrl?: string;
   onPress: () => void;
+  onLongPress?: () => void;
+  // Caregivers see who the prescription is for.
+  showPerson?: boolean;
 }
 
-export function PrescriptionCard({ prescription, photoUrl, onPress }: PrescriptionCardProps) {
+export function PrescriptionCard({
+  prescription,
+  photoUrl,
+  onPress,
+  onLongPress,
+  showPerson = false,
+}: PrescriptionCardProps) {
   const theme = useRoleTheme();
+  const styles = useThemedStyles(makeStyles);
+  const shared = theme.colors;
   const badge = rxStatusBadge(prescription.status, prescription.verified_by_pharmacy_id !== null);
   const date = new Date(prescription.created_at).toLocaleDateString([], {
     day: 'numeric',
@@ -24,11 +35,14 @@ export function PrescriptionCard({ prescription, photoUrl, onPress }: Prescripti
     year: 'numeric',
   });
   const count = prescription.medicineCount;
+  const person = showPerson ? prescription.recipientName : null;
 
   return (
     <Card
       onPress={onPress}
-      accessibilityLabel={`Prescription from ${date}, ${count} medicines, ${badge.label}`}
+      onLongPress={onLongPress}
+      accessibilityHint={onLongPress ? 'Long press for options' : undefined}
+      accessibilityLabel={`${person ? `For ${person}. ` : ''}Prescription from ${date}, ${count} medicines, ${badge.label}`}
     >
       <View style={styles.row}>
         {photoUrl ? (
@@ -39,6 +53,11 @@ export function PrescriptionCard({ prescription, photoUrl, onPress }: Prescripti
           </View>
         )}
         <View style={styles.body}>
+          {person ? (
+            <Text variant="label" color={theme.accent} numberOfLines={1}>
+              For {person}
+            </Text>
+          ) : null}
           <Text variant="bodyStrong" numberOfLines={1}>
             {prescription.doctor_name || 'Prescription'}
           </Text>
@@ -53,9 +72,10 @@ export function PrescriptionCard({ prescription, photoUrl, onPress }: Prescripti
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  thumb: { width: 64, height: 64, borderRadius: 12, backgroundColor: shared.border },
-  thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
-  body: { flex: 1, gap: spacing.xs },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    thumb: { width: 64, height: 64, borderRadius: 12, backgroundColor: colors.border },
+    thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
+    body: { flex: 1, gap: spacing.xs },
+  });

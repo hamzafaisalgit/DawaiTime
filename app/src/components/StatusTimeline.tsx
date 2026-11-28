@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { spacing, useRoleTheme } from '@/theme';
 
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -15,6 +15,7 @@ export interface TimelineStep {
 
 export function StatusTimeline({ steps }: { steps: readonly TimelineStep[] }) {
   const theme = useRoleTheme();
+  const shared = theme.colors;
 
   return (
     <View>
@@ -39,7 +40,7 @@ export function StatusTimeline({ steps }: { steps: readonly TimelineStep[] }) {
           <View key={step.label} style={styles.row}>
             <View style={styles.rail}>
               <View style={[styles.dot, { backgroundColor: dotColor, borderColor }]}>
-                {step.state === 'done' ? <Icon name="check" size={14} color={shared.white} /> : null}
+                {step.state === 'done' ? <Icon name="check" size={14} color={shared.onAccent} /> : null}
                 {step.state === 'blocked' ? <Icon name="x" size={14} color={shared.danger} /> : null}
               </View>
               {!isLast ? (

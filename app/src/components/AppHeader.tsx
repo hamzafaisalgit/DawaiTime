@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { shared, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 import { IconButton } from './IconButton';
 import { Text } from './Text';
@@ -16,6 +16,7 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({ title, subtitle, back = true, onBack, right }: AppHeaderProps) {
+  const colors = useColors();
   const handleBack = onBack ?? (() => (router.canGoBack() ? router.back() : undefined));
 
   return (
@@ -28,7 +29,7 @@ export function AppHeader({ title, subtitle, back = true, onBack, right }: AppHe
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="caption" color={shared.textSecondary} numberOfLines={1}>
+          <Text variant="caption" color={colors.textSecondary} numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}

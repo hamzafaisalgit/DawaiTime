@@ -14,9 +14,11 @@ import {
   Toggle,
   UrduText,
 } from '@/components';
+import { PrescriptionMenu } from '@/components/PrescriptionActions';
 import { TestAlarmButtons } from '@/components/TestAlarmButtons';
 import { useNow } from '@/hooks/useNow';
 import { dayPartFor, spokenLines } from '@/i18n/strings';
+import { possessiveName } from '@/lib/careText';
 import { errorMessage } from '@/lib/errors';
 import { missingRequiredPermission } from '@/services/alarmPermissions';
 import { ExactAlarmsDisabledError } from '@/services/alarms';
@@ -25,7 +27,7 @@ import { buildSchedule, formatClock, parseClock, type Routine } from '@/services
 import { fetchSchedulePrescription, setSlotEnabled, startReminders } from '@/services/schedules';
 import { showToast } from '@/stores/bannerStore';
 import { useAuthStore } from '@/stores/authStore';
-import { radii, shared, spacing, useRoleTheme } from '@/theme';
+import { radii, spacing, useColors, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 
 const DEFAULT_ROUTINE: Routine = {
   breakfast_time: '08:00:00',
@@ -44,6 +46,8 @@ interface SlotView {
 }
 
 function CourseBar({ course, now }: { course: CourseSpan; now: number }) {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const theme = useRoleTheme();
   const total = course.endsAt ? course.endsAt.getTime() - course.firstDose.getTime() : 0;
   const done = total > 0 ? Math.min(1, Math.max(0, (now - course.firstDose.getTime()) / total)) : 0;
@@ -70,6 +74,8 @@ function CourseBar({ course, now }: { course: CourseSpan; now: number }) {
 }
 
 export default function ScheduleScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useRoleTheme();
   const queryClient = useQueryClient();
@@ -166,7 +172,17 @@ export default function ScheduleScreen() {
 
   return (
     <Screen
-      header={<AppHeader title="Medicine schedule" subtitle={query.data.doctor_name ?? undefined} />}
+      header={
+        <AppHeader
+          title={
+            query.data.recipientName
+              ? `${possessiveName(query.data.recipientName)} medicines`
+              : 'Medicine schedule'
+          }
+          subtitle={query.data.doctor_name ?? undefined}
+          right={<PrescriptionMenu prescriptionId={id} />}
+        />
+      }
       footer={
         <>
           {!started ? (
@@ -285,14 +301,15 @@ export default function ScheduleScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  loading: { marginTop: spacing.xxxl },
-  flex: { flex: 1 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  voice: { gap: 2, paddingTop: spacing.xs },
-  disabled: { opacity: 0.6 },
-  dose: { gap: 2, paddingTop: spacing.xs },
-  course: { gap: spacing.xs, paddingVertical: spacing.xs },
-  track: { height: 8, borderRadius: radii.chip, backgroundColor: shared.border, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: radii.chip },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    loading: { marginTop: spacing.xxxl },
+    flex: { flex: 1 },
+    rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+    voice: { gap: 2, paddingTop: spacing.xs },
+    disabled: { opacity: 0.6 },
+    dose: { gap: 2, paddingTop: spacing.xs },
+    course: { gap: spacing.xs, paddingVertical: spacing.xs },
+    track: { height: 8, borderRadius: radii.chip, backgroundColor: colors.border, overflow: 'hidden' },
+    fill: { height: '100%', borderRadius: radii.chip },
+  });

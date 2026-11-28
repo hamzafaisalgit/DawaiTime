@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { radii, shared, sizes, spacing, useRoleTheme } from '@/theme';
+import { radii, sizes, spacing, useRoleTheme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -15,7 +15,8 @@ interface ChipProps {
 
 export function Chip({ label, selected = false, onPress, icon, accessibilityLabel }: ChipProps) {
   const theme = useRoleTheme();
-  const fg = selected ? shared.white : shared.text;
+  const shared = theme.colors;
+  const fg = selected ? shared.onAccent : shared.text;
 
   return (
     <Pressable

@@ -3,6 +3,8 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppHeader, EmptyState, PrescriptionCard } from '@/components';
+import { usePrescriptionActions } from '@/components/PrescriptionActions';
+import { useCareRecipients } from '@/hooks/useCareRecipients';
 import { usePrescriptionList } from '@/hooks/usePrescriptionList';
 import { errorMessage } from '@/lib/errors';
 import { routeForStatus } from '@/services/prescriptions';
@@ -11,6 +13,8 @@ import { spacing, useRoleTheme } from '@/theme';
 export default function PrescriptionsScreen() {
   const theme = useRoleTheme();
   const { list, photos } = usePrescriptionList();
+  const { isCaregiver } = useCareRecipients();
+  const actions = usePrescriptionActions();
   const data = list.data ?? [];
 
   return (
@@ -32,6 +36,8 @@ export default function PrescriptionsScreen() {
             prescription={item}
             photoUrl={item.image_path ? photos[item.image_path] : undefined}
             onPress={() => router.push(routeForStatus(item.status, item.id))}
+            onLongPress={() => void actions.open(item.id)}
+            showPerson={isCaregiver}
           />
         )}
         ListEmptyComponent={
@@ -56,6 +62,7 @@ export default function PrescriptionsScreen() {
           )
         }
       />
+      {actions.sheet}
     </SafeAreaView>
   );
 }

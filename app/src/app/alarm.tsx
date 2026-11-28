@@ -12,7 +12,11 @@ import { errorMessage } from '@/lib/errors';
 import { formatClockTime } from '@/lib/format';
 import { rescheduleAll, snooze, stopRinging, type AlarmPayload } from '@/services/alarms';
 import { logDoses } from '@/services/doses';
-import { rolePalettes, radii, shared, spacing } from '@/theme';
+import { fixedColors, palettes, radii, spacing } from '@/theme';
+
+// The alarm keeps its light look (accent background, white cards) in dark mode too.
+const shared = palettes.light;
+const ACCENT = fixedColors.alarmAccent;
 
 type Phase = 'ringing' | 'reason' | 'done';
 
@@ -82,10 +86,10 @@ function ActionButton({ en, ur, onPress, disabled }: { en: string; ur: string; o
       accessibilityLabel={en}
       style={({ pressed }) => [styles.action, pressed && styles.pressed, disabled && styles.disabled]}
     >
-      <Text variant="heading" color={rolePalettes.patient.accent}>
+      <Text variant="heading" color={ACCENT}>
         {en}
       </Text>
-      <UrduText size={17} color={rolePalettes.patient.accent} style={styles.actionUrdu}>
+      <UrduText size={17} color={ACCENT} style={styles.actionUrdu}>
         {ur}
       </UrduText>
     </Pressable>
@@ -168,9 +172,16 @@ export default function AlarmScreen() {
         </View>
 
         <View style={styles.card}>
+          {payload.recipient ? (
+            <Text variant="label" color={shared.textSecondary}>
+              For {payload.recipient}
+            </Text>
+          ) : null}
           {payload.doses.map((dose, index) => (
             <View key={`${dose.name}-${index}`} style={[styles.dose, index > 0 && styles.doseDivider]}>
-              <Text variant="heading">{dose.name}</Text>
+              <Text variant="heading" color={shared.text}>
+                {dose.name}
+              </Text>
               <Text color={shared.textSecondary}>
                 {dose.amount} · {dose.timing}
                 {dose.note ? ` · ${dose.note}` : ''}
@@ -201,7 +212,7 @@ export default function AlarmScreen() {
                   accessibilityRole="button"
                   style={({ pressed }) => [styles.reason, pressed && styles.pressed]}
                 >
-                  <Text variant="bodyStrong" color={rolePalettes.patient.accent}>
+                  <Text variant="bodyStrong" color={ACCENT}>
                     {reason}
                   </Text>
                 </Pressable>
@@ -231,7 +242,7 @@ export default function AlarmScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: rolePalettes.patient.accent },
+  root: { flex: 1, backgroundColor: ACCENT },
   content: { flexGrow: 1, padding: spacing.xl, gap: spacing.xl, justifyContent: 'space-between' },
   top: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xl },
   time: { fontSize: 72, lineHeight: 80 },

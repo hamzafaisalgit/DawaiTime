@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { radii, shared, spacing, useRoleTheme } from '@/theme';
+import { radii, spacing, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 
 import { IconButton } from './IconButton';
 import { Text } from './Text';
@@ -36,6 +36,8 @@ export function Stepper({
   compact = false,
 }: StepperProps) {
   const theme = useRoleTheme();
+  const styles = useThemedStyles(makeStyles);
+  const shared = theme.colors;
   const step1 = (direction: 1 | -1) =>
     options
       ? nextFromOptions(options, value, direction)
@@ -71,17 +73,18 @@ export function Stepper({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs },
-  compact: { flex: 1 },
-  control: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: shared.border,
-    borderRadius: radii.input,
-    backgroundColor: shared.surface,
-  },
-  value: { flex: 1, minWidth: 28 },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    wrap: { gap: spacing.xs },
+    compact: { flex: 1 },
+    control: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radii.input,
+      backgroundColor: colors.surface,
+    },
+    value: { flex: 1, minWidth: 28 },
+  });

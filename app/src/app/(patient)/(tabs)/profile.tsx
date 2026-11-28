@@ -4,12 +4,14 @@ import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppHeader, Badge, Button, Card, Screen, Text, TextField } from '@/components';
+import { AppearanceCard } from '@/components/AppearanceCard';
+import { CarePeopleCard } from '@/components/CarePeopleCard';
 import { TimeStepper } from '@/components/TimeStepper';
 import { errorMessage } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { minutesToTime, timeToMinutes } from '@/lib/time';
 import { useAuthStore } from '@/stores/authStore';
-import { shared, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 type MealKey = 'breakfast_time' | 'lunch_time' | 'dinner_time' | 'sleep_time';
 
@@ -21,6 +23,7 @@ const MEALS: readonly { key: MealKey; label: string; fallback: string }[] = [
 ];
 
 export default function ProfileScreen() {
+  const shared = useColors();
   const profile = useAuthStore((s) => s.profile);
   const setProfile = useAuthStore((s) => s.setProfile);
   const signOut = useAuthStore((s) => s.signOut);
@@ -110,6 +113,8 @@ export default function ProfileScreen() {
       </Card>
 
       <Button label="Save changes" onPress={save} loading={saving} disabled={!dirty} />
+      {profile?.role === 'caregiver' ? <CarePeopleCard /> : null}
+      <AppearanceCard />
       <Button
         label="Check alarm settings"
         icon="bell"

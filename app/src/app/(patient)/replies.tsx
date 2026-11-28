@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { AppHeader, Badge, Button, Card, EmptyState, Icon, Screen, Text } from '@/components';
+import { PrescriptionMenu } from '@/components/PrescriptionActions';
 import { availableLines, ReplyCard } from '@/components/ReplyCard';
 import { useNow } from '@/hooks/useNow';
 import { errorMessage } from '@/lib/errors';
@@ -11,9 +12,11 @@ import { formatCountdown, formatKm } from '@/lib/format';
 import { fetchPrescription } from '@/services/prescriptions';
 import { listReplies, reserveQuote, type ReplyRow } from '@/services/requests';
 import { useAuthStore } from '@/stores/authStore';
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { spacing, useColors, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 
 function WaitingCard({ reply, now }: { reply: ReplyRow; now: number }) {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const theme = useRoleTheme();
   const remaining = new Date(reply.expires_at).getTime() - now;
   const expired = remaining <= 0;
@@ -43,6 +46,8 @@ function WaitingCard({ reply, now }: { reply: ReplyRow; now: number }) {
 }
 
 function UnreadableCard({ reply }: { reply: ReplyRow }) {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   return (
     <Card style={styles.unreadable}>
       <View style={styles.row}>
@@ -57,6 +62,8 @@ function UnreadableCard({ reply }: { reply: ReplyRow }) {
 }
 
 export default function RepliesScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const queryClient = useQueryClient();
   const profile = useAuthStore((s) => s.profile);
@@ -113,7 +120,13 @@ export default function RepliesScreen() {
 
   return (
     <Screen
-      header={<AppHeader title={title} onBack={() => router.replace('/home')} />}
+      header={
+        <AppHeader
+          title={title}
+          onBack={() => router.replace('/home')}
+          right={<PrescriptionMenu prescriptionId={id} />}
+        />
+      }
       footer={
         alreadyReserved ? (
           <Button label="View my reservation" onPress={() => router.replace({ pathname: '/reserved', params: { id } })} />
@@ -190,10 +203,11 @@ export default function RepliesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  loading: { marginTop: spacing.xxxl },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  flex: { flex: 1, gap: spacing.xs },
-  verifiedBanner: { backgroundColor: shared.successBg, borderColor: shared.successBg },
-  unreadable: { borderColor: shared.dangerBg },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    loading: { marginTop: spacing.xxxl },
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    flex: { flex: 1, gap: spacing.xs },
+    verifiedBanner: { backgroundColor: colors.successBg, borderColor: colors.successBg },
+    unreadable: { borderColor: colors.dangerBg },
+  });

@@ -10,7 +10,7 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { shared, spacing } from '@/theme';
+import { fixedColors, spacing } from '@/theme';
 
 import { IconButton } from './IconButton';
 
@@ -105,7 +105,7 @@ export function PhotoViewer({ uri, visible, onClose }: PhotoViewerProps) {
               icon="x"
               accessibilityLabel="Close photo"
               onPress={onClose}
-              color={shared.white}
+              color={fixedColors.qrLight}
               background="rgba(0,0,0,0.45)"
             />
           </View>

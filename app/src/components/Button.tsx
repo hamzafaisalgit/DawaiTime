@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { radii, shared, sizes, spacing, useRoleTheme } from '@/theme';
+import { radii, sizes, spacing, useRoleTheme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -37,9 +37,10 @@ export function Button({
 }: ButtonProps) {
   const theme = useRoleTheme();
   const inactive = disabled || loading;
+  const shared = theme.colors;
 
   const palette: Record<ButtonVariant, { bg: string; pressed: string; fg: string; border: string }> = {
-    primary: { bg: theme.accent, pressed: theme.accentPressed, fg: shared.white, border: theme.accent },
+    primary: { bg: theme.accent, pressed: theme.accentPressed, fg: shared.onAccent, border: theme.accent },
     secondary: { bg: shared.surface, pressed: theme.accentSoft, fg: theme.accent, border: shared.border },
     ghost: { bg: 'transparent', pressed: theme.accentSoft, fg: theme.accent, border: 'transparent' },
     danger: { bg: shared.surface, pressed: shared.dangerBg, fg: shared.danger, border: shared.danger },

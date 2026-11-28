@@ -51,7 +51,7 @@ cp .env.example .env                       # SUPABASE_PROJECT_REF
 cp app/.env.example app/.env               # EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY
 cp admin-web/.env.example admin-web/.env   # Supabase values + download page links and demo logins
 ```
-
+ 
 Link the CLI to the hosted project (one time):
 
 ```bash
@@ -104,7 +104,7 @@ npx supabase functions deploy <name> --use-api --no-verify-jwt
 npx supabase secrets set GROQ_API_KEY=...          # optional: GROQ_MODEL=...
 ```
 
-Functions: `admin-review`, `ocr-extract` (reads the photo with a Groq vision model), `send-request` (also schedules the demo pharmacies' automatic reply), `submit-reply`, `confirm-pickup`. Shared code lives in `supabase/functions/_shared/`.
+Functions: `admin-review`, `ocr-extract` (reads the photo with a Groq vision model), `send-request` (also schedules the demo pharmacies' automatic reply), `submit-reply`, `confirm-pickup`, `delete-prescription` (cancels open requests and a held reservation, then deletes the prescription, its photo and everything under it). Shared code lives in `supabase/functions/_shared/`.
 
 The gateway JWT check is turned off per function in `supabase/config.jsonc` because it doesn't support the newer JWT signing keys. Every function verifies the caller itself with `supabase/functions/_shared/auth.ts`, so keep that call at the top of any new function.
 
@@ -134,6 +134,8 @@ npm test          # schedule parser unit tests
 - Alarm times come from the patient's meal and sleep times (Profile). Reminders start from the Schedule screen and are kept 7 days ahead; they are refreshed whenever the app opens.
 - On first sign-in the app walks through the phone settings alarms need (notifications, exact alarms, battery saver, full-screen alarms on Android 14+). The same screen is under Profile > Check alarm settings.
 - "Test alarm in 1 minute" (Schedule screen and Alarms tab) schedules a real alarm, handy for demos.
+- Caregivers add the people they look after (Profile > People I care for). Each scan is labelled with one of them, and that person's alarms say "Time to give Abu his medicine".
+- "Stop reminders" in a prescription's ⋯ menu turns its alarm rows off and keeps the prescription and dose history.
 
 ### Alarm voice clips
 
@@ -152,7 +154,7 @@ cd app
 eas build --profile preview --platform android
 ```
 
-This makes a release APK for 64-bit ARM phones only (almost every Android phone from the last several years), with code minification and resource shrinking, so the download stays small. When the build finishes, copy the APK link from the EAS page into `VITE_APK_URL` (and a second host, such as Google Drive, into `VITE_APK_MIRROR_URL`).
+This makes a release APK for 64-bit ARM phones only (almost every Android phone from the last several years), which keeps the download small. Code minification and resource shrinking stay off (see `app.config.ts`). When the build finishes, copy the APK link from the EAS page into `VITE_APK_URL` (and a second host, such as Google Drive, into `VITE_APK_MIRROR_URL`).
 
 ## Admin website and download page
 

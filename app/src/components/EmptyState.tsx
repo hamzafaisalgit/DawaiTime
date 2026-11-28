@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { spacing, useRoleTheme } from '@/theme';
 
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
@@ -26,7 +26,7 @@ export function EmptyState({ icon, title, message, actionLabel, onAction }: Empt
         {title}
       </Text>
       {message ? (
-        <Text color={shared.textSecondary} align="center">
+        <Text color={theme.colors.textSecondary} align="center">
           {message}
         </Text>
       ) : null}

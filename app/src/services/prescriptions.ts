@@ -32,14 +32,19 @@ export interface PrescriptionSummary {
   image_path: string | null;
   verified_by_pharmacy_id: string | null;
   medicineCount: number;
+  recipientName: string | null;
 }
 
-export async function createScannedPrescription(patientId: string, localUri: string) {
+export async function createScannedPrescription(
+  patientId: string,
+  localUri: string,
+  recipientId: string | null = null,
+) {
   const image = await compressImage(localUri);
 
   const { data: rx, error } = await supabase
     .from('prescriptions')
-    .insert({ patient_id: patientId })
+    .insert(recipientId ? { patient_id: patientId, recipient_id: recipientId } : { patient_id: patientId })
     .select('id')
     .single();
   if (error) throw error;
@@ -76,14 +81,17 @@ export async function fetchPrescription(id: string): Promise<PrescriptionWithIte
 export async function listPrescriptions(limit?: number): Promise<PrescriptionSummary[]> {
   let query = supabase
     .from('prescriptions')
-    .select('id, created_at, doctor_name, status, image_path, verified_by_pharmacy_id, prescription_items(count)')
+    .select(
+      'id, created_at, doctor_name, status, image_path, verified_by_pharmacy_id, prescription_items(count), recipient:care_recipients(name)',
+    )
     .order('created_at', { ascending: false });
   if (limit) query = query.limit(limit);
   const { data, error } = await query;
   if (error) throw error;
-  return data.map(({ prescription_items, ...rest }) => ({
+  return data.map(({ prescription_items, recipient, ...rest }) => ({
     ...rest,
     medicineCount: prescription_items[0]?.count ?? 0,
+    recipientName: (Array.isArray(recipient) ? recipient[0] : recipient)?.name ?? null,
   }));
 }
 

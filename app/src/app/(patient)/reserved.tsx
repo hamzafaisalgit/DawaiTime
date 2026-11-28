@@ -4,6 +4,7 @@ import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { AppHeader, Badge, Button, Card, EmptyState, Icon, Screen, Text } from '@/components';
+import { PrescriptionMenu } from '@/components/PrescriptionActions';
 import { useNow } from '@/hooks/useNow';
 import { errorMessage } from '@/lib/errors';
 import { formatClockTime, formatCountdown, formatRupees } from '@/lib/format';
@@ -12,10 +13,12 @@ import { directionsUrl, parsePoint } from '@/lib/geo';
 import { getCurrentCoordinates } from '@/services/location';
 import { fetchPrescription } from '@/services/prescriptions';
 import { fetchReservation, type ReservationDetails } from '@/services/requests';
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { fixedColors, spacing, useColors, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 import type { PrescriptionItem } from '@/types/models';
 
 function Bill({ reservation, items }: { reservation: ReservationDetails; items: PrescriptionItem[] }) {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const lines = (reservation.quote?.lines ?? []).filter((l) => l.availability !== 'out');
   const nameOf = (itemId: string) => {
     const item = items.find((i) => i.id === itemId);
@@ -58,6 +61,8 @@ function Bill({ reservation, items }: { reservation: ReservationDetails; items: 
 }
 
 export default function ReservedScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useRoleTheme();
   const now = useNow(1000);
@@ -76,6 +81,7 @@ export default function ReservedScreen() {
   const r = reservation.data;
   const items = prescription.data?.prescription_items ?? [];
   const goHome = () => router.replace('/home');
+  const menu = <PrescriptionMenu prescriptionId={id} />;
 
   if (!r) {
     return (
@@ -115,7 +121,7 @@ export default function ReservedScreen() {
   if (r.status === 'collected') {
     return (
       <Screen
-        header={<AppHeader title="Collected" onBack={goHome} />}
+        header={<AppHeader title="Collected" onBack={goHome} right={menu} />}
         footer={
           <Button
             label="Set up my alarms"
@@ -137,7 +143,7 @@ export default function ReservedScreen() {
   if (expired) {
     return (
       <Screen
-        header={<AppHeader title="Reservation expired" onBack={goHome} />}
+        header={<AppHeader title="Reservation expired" onBack={goHome} right={menu} />}
         footer={
           <Button
             label="Choose another reply"
@@ -156,7 +162,7 @@ export default function ReservedScreen() {
 
   return (
     <Screen
-      header={<AppHeader title="Reserved" subtitle={r.pharmacy?.name} onBack={goHome} />}
+      header={<AppHeader title="Reserved" subtitle={r.pharmacy?.name} onBack={goHome} right={menu} />}
       footer={
         <Button
           label="Directions"
@@ -171,7 +177,12 @@ export default function ReservedScreen() {
           Show this at the counter
         </Text>
         <View style={styles.qr} accessibilityLabel={`Pickup QR code. Code ${r.pickup_code}`}>
-          <QRCode value={`dawaiyaad:pickup:${r.qr_token}`} size={200} color={shared.text} backgroundColor={shared.surface} />
+          <QRCode
+            value={`dawaiyaad:pickup:${r.qr_token}`}
+            size={200}
+            color={fixedColors.qrDark}
+            backgroundColor={fixedColors.qrLight}
+          />
         </View>
         <Text variant="display" color={theme.accent} style={styles.code}>
           {r.pickup_code}
@@ -201,13 +212,14 @@ export default function ReservedScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  loading: { marginTop: spacing.xxxl },
-  flex: { flex: 1, gap: 2 },
-  qrCard: { alignItems: 'center', gap: spacing.md },
-  qr: { padding: spacing.md, backgroundColor: shared.surface, borderRadius: 12 },
-  code: { letterSpacing: 2 },
-  billRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  totalRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: shared.border, paddingTop: spacing.sm },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: shared.border, marginVertical: spacing.xs },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    loading: { marginTop: spacing.xxxl },
+    flex: { flex: 1, gap: 2 },
+    qrCard: { alignItems: 'center', gap: spacing.md },
+    qr: { padding: spacing.md, backgroundColor: fixedColors.qrLight, borderRadius: 12 },
+    code: { letterSpacing: 2 },
+    billRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+    totalRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
+    divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.xs },
+  });

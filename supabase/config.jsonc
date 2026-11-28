@@ -512,6 +512,9 @@
     },
     "confirm-pickup": {
       "verify_jwt": false
+    },
+    "delete-prescription": {
+      "verify_jwt": false
     }
   }
 }

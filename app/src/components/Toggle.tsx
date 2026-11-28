@@ -1,6 +1,6 @@
 import { StyleSheet, Switch, View } from 'react-native';
 
-import { shared, sizes, spacing, useRoleTheme } from '@/theme';
+import { sizes, spacing, useRoleTheme } from '@/theme';
 
 import { Text } from './Text';
 
@@ -22,6 +22,7 @@ export function Toggle({
   disabled,
 }: ToggleProps) {
   const theme = useRoleTheme();
+  const shared = theme.colors;
   const control = (
     <Switch
       value={value}

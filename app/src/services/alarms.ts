@@ -16,6 +16,7 @@ import notifee, {
 
 import { dayPartFor, type DayPart } from '@/i18n/strings';
 import { hasClip } from '@/lib/alarmClips';
+import { caregiverAlarmTitle, joinNames } from '@/lib/careText';
 import { supabase } from '@/lib/supabase';
 
 import {
@@ -71,6 +72,9 @@ export interface AlarmPayload {
   doses: AlarmDose[];
   dayInfo: string;
   test?: boolean;
+  // Display text for caregivers: the notification title and who the medicine is for.
+  title?: string;
+  recipient?: string;
 }
 
 export function encodePayload(payload: AlarmPayload): Record<string, string> {
@@ -147,7 +151,7 @@ function buildNotification(id: string, payload: AlarmPayload): Notification {
   const channelId = channelIdFor(payload.dayPart);
   return {
     id,
-    title: DAY_PART_TITLE[payload.dayPart],
+    title: payload.title ?? DAY_PART_TITLE[payload.dayPart],
     body: payload.doses.map((d) => `${d.name} · ${d.amount}`).join('\n'),
     data: encodePayload(payload),
     android: {
@@ -196,7 +200,12 @@ function payloadFor(group: DoseGroup): AlarmPayload {
     first && first.totalDays
       ? `Day ${Math.min(first.day, first.totalDays)} of ${first.totalDays}`
       : 'Ongoing';
+  const people = group.doses.flatMap((d) =>
+    d.recipientName ? [{ name: d.recipientName, relation: d.recipientRelation }] : [],
+  );
+  const title = caregiverAlarmTitle(people);
   return {
+    ...(title ? { title, recipient: joinNames([...new Set(people.map((p) => p.name))]) } : {}),
     scheduledAt: group.at.toISOString(),
     slotKey: slotKey(minutes),
     dayPart: dayPartFor(group.at.getHours()),

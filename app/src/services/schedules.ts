@@ -11,6 +11,7 @@ export interface SchedulePrescription {
   created_at: string;
   doctor_name: string | null;
   verifiedBy: string | null;
+  recipientName: string | null;
   items: ScheduleItemWithAlarms[];
 }
 
@@ -23,7 +24,7 @@ export async function fetchSchedulePrescription(id: string): Promise<SchedulePre
   const { data, error } = await supabase
     .from('prescriptions')
     .select(
-      'id, status, created_at, doctor_name, pharmacy:pharmacies!prescriptions_verified_by_pharmacy_id_fkey(name), prescription_items(*, alarms(*))',
+      'id, status, created_at, doctor_name, pharmacy:pharmacies!prescriptions_verified_by_pharmacy_id_fkey(name), recipient:care_recipients(name), prescription_items(*, alarms(*))',
     )
     .eq('id', id)
     .order('created_at', { referencedTable: 'prescription_items', ascending: true })
@@ -35,6 +36,7 @@ export async function fetchSchedulePrescription(id: string): Promise<SchedulePre
     created_at: data.created_at,
     doctor_name: data.doctor_name,
     verifiedBy: one(data.pharmacy)?.name ?? null,
+    recipientName: one(data.recipient)?.name ?? null,
     items: data.prescription_items,
   };
 }

@@ -16,7 +16,7 @@ import {
   sendToPharmacies,
   type NearbyPharmacy,
 } from '@/services/requests';
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { rolePalettes, spacing, useColors, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 
 type LocationState = 'locating' | 'found' | 'unavailable';
 
@@ -33,6 +33,8 @@ function PharmacyRow({
   selected: boolean;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const theme = useRoleTheme();
   const distance = pharmacy.is_demo ? null : formatDistance(pharmacy.distance_km);
 
@@ -51,7 +53,7 @@ function PharmacyRow({
               : { borderColor: theme.accent },
           ]}
         >
-          <Text variant="label" color={selected ? shared.white : theme.accent}>
+          <Text variant="label" color={selected ? shared.onAccent : theme.accent}>
             {number}
           </Text>
         </View>
@@ -79,6 +81,8 @@ function PharmacyRow({
 }
 
 export default function ChoosePharmaciesScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useRoleTheme();
   const queryClient = useQueryClient();
@@ -206,7 +210,7 @@ export default function ChoosePharmaciesScreen() {
       ) : (
         <>
           {pins.length > 0 ? (
-            <PharmacyMap user={coords} pins={pins} accent={theme.accent} onTogglePin={toggle} />
+            <PharmacyMap user={coords} pins={pins} accent={rolePalettes.light.patient.accent} onTogglePin={toggle} />
           ) : null}
           {locationState === 'unavailable' ? (
             <Card style={styles.notice}>
@@ -233,18 +237,19 @@ export default function ChoosePharmaciesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  loading: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxxl },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  number: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  body: { flex: 1, gap: spacing.xs },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  notice: { backgroundColor: shared.warningBg, borderColor: shared.warningBg },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    loading: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxxl },
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    number: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      borderWidth: 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    body: { flex: 1, gap: spacing.xs },
+    tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+    notice: { backgroundColor: colors.warningBg, borderColor: colors.warningBg },
+  });

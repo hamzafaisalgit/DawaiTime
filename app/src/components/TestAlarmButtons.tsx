@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -5,6 +6,8 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { errorMessage } from '@/lib/errors';
 import { formatClockTime } from '@/lib/format';
 import { ExactAlarmsDisabledError, scheduleTestAlarm } from '@/services/alarms';
+import { GUIDE_KEY, markTestAlarmDone } from '@/services/judgeGuide';
+import { useAuthStore } from '@/stores/authStore';
 import { showToast } from '@/stores/bannerStore';
 import { spacing } from '@/theme';
 
@@ -14,11 +17,18 @@ type Delay = 1 | 3;
 
 export function TestAlarmButtons({ primary = false }: { primary?: boolean }) {
   const [busy, setBusy] = useState<Delay | null>(null);
+  const queryClient = useQueryClient();
+  const userId = useAuthStore((s) => s.profile?.id);
 
   const test = async (minutes: Delay) => {
     setBusy(minutes);
     try {
       const at = await scheduleTestAlarm(minutes * 60_000);
+      if (userId) {
+        void markTestAlarmDone(userId).then(() =>
+          queryClient.invalidateQueries({ queryKey: GUIDE_KEY }),
+        );
+      }
       showToast(
         'Test alarm set',
         minutes === 3

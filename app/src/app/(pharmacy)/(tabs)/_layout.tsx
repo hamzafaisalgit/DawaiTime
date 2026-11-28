@@ -13,7 +13,10 @@ import { useRoleTheme } from '@/theme';
 // Keeps the inbox fresh and announces new requests while any pharmacy tab is open.
 function usePharmacyLiveUpdates(pharmacyId: string | undefined) {
   const queryClient = useQueryClient();
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['inbox', pharmacyId] });
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['inbox', pharmacyId] });
+    void queryClient.invalidateQueries({ queryKey: ['cancellations', pharmacyId] });
+  };
 
   useEffect(() => {
     if (pharmacyId) void ensureNotifications();
@@ -46,6 +49,16 @@ function usePharmacyLiveUpdates(pharmacyId: string | undefined) {
         }
       },
     },
+    {
+      table: 'reservation_cancellations',
+      event: 'INSERT',
+      filter: pharmacyId ? `pharmacy_id=eq.${pharmacyId}` : undefined,
+      onChange: (payload) => {
+        refresh();
+        const code = (payload.new as { pickup_code?: string }).pickup_code;
+        void notify('Reservation cancelled', code ? `The patient cancelled ${code}.` : undefined);
+      },
+    },
   ]);
 }
 
@@ -56,7 +69,7 @@ export default function PharmacyTabsLayout() {
   usePharmacyLiveUpdates(pharmacyId);
 
   return (
-    <Tabs screenOptions={tabScreenOptions(theme.accent, insets.bottom)}>
+    <Tabs screenOptions={tabScreenOptions(theme, insets.bottom)}>
       <Tabs.Screen name="requests" options={{ title: 'Requests', tabBarIcon: tabIcon('inbox') }} />
       <Tabs.Screen name="pickup" options={{ title: 'Pickup scan', tabBarIcon: tabIcon('maximize') }} />
       <Tabs.Screen

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { radii, shared, spacing, useRoleTheme } from '@/theme';
+import { radii, spacing, useRoleTheme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -15,6 +15,7 @@ interface BadgeProps {
 
 export function Badge({ label, tone = 'neutral', icon }: BadgeProps) {
   const theme = useRoleTheme();
+  const shared = theme.colors;
   const tones: Record<BadgeTone, { bg: string; fg: string }> = {
     success: { bg: shared.successBg, fg: shared.successText },
     warning: { bg: shared.warningBg, fg: shared.warningText },

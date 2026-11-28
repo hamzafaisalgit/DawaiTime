@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { shared, sizes } from '@/theme';
+import { sizes, useColors } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
 
@@ -17,10 +17,11 @@ export function IconButton({
   icon,
   accessibilityLabel,
   onPress,
-  color = shared.text,
+  color,
   background = 'transparent',
   size = 22,
 }: IconButtonProps) {
+  const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
@@ -29,7 +30,7 @@ export function IconButton({
       hitSlop={4}
       style={({ pressed }) => [styles.base, { backgroundColor: background }, pressed && styles.pressed]}
     >
-      <Icon name={icon} size={size} color={color} />
+      <Icon name={icon} size={size} color={color ?? colors.text} />
     </Pressable>
   );
 }

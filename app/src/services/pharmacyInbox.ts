@@ -68,6 +68,25 @@ export async function listInbox(pharmacyId: string): Promise<InboxRequest[]> {
   });
 }
 
+export interface CancelledReservation {
+  id: string;
+  pickup_code: string;
+  patient_label: string;
+  item_count: number;
+  cancelled_at: string;
+}
+
+// Reservations whose prescription the patient deleted (the reservation row itself is gone).
+export async function listCancellations(pharmacyId: string): Promise<CancelledReservation[]> {
+  const { data, error } = await supabase
+    .from('reservation_cancellations')
+    .select('id, pickup_code, patient_label, item_count, cancelled_at')
+    .eq('pharmacy_id', pharmacyId)
+    .order('cancelled_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
 export async function patientLabel(requestId: string): Promise<string> {
   const { data, error } = await supabase.rpc('request_patient_label', { request_id: requestId });
   if (error) throw error;

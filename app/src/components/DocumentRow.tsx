@@ -1,6 +1,6 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { spacing, useRoleTheme } from '@/theme';
 
 import { Badge } from './Badge';
 import { Button } from './Button';
@@ -17,6 +17,7 @@ interface DocumentRowProps {
 
 export function DocumentRow({ label, uploaded, uploading, disabled, onPress }: DocumentRowProps) {
   const theme = useRoleTheme();
+  const shared = theme.colors;
 
   return (
     <View style={styles.row}>

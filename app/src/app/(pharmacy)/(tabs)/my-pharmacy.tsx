@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { AppHeader, Badge, Button, Card, Screen, Text, Toggle } from '@/components';
+import { AppearanceCard } from '@/components/AppearanceCard';
+import { PharmacyLocationCard } from '@/components/PharmacyLocationCard';
 import { errorMessage } from '@/lib/errors';
 import { setAcceptingRequests } from '@/services/pharmacy';
 import { useAuthStore } from '@/stores/authStore';
-import { shared, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 export default function MyPharmacyScreen() {
+  const shared = useColors();
   const pharmacy = useAuthStore((s) => s.pharmacy);
   const setPharmacy = useAuthStore((s) => s.setPharmacy);
   const signOut = useAuthStore((s) => s.signOut);
@@ -56,12 +59,14 @@ export default function MyPharmacyScreen() {
               disabled={updating}
             />
           </Card>
+          <PharmacyLocationCard pharmacy={pharmacy} />
         </>
       ) : (
         <Card>
           <Text color={shared.textSecondary}>Preview mode: no pharmacy is linked to this session.</Text>
         </Card>
       )}
+      <AppearanceCard />
       <Button label="Sign out" variant="danger" icon="log-out" onPress={() => void signOut()} />
     </Screen>
   );

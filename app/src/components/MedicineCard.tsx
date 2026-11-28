@@ -4,7 +4,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { computeTotal, suggestMedicines, type ItemPatch } from '@/services/prescriptions';
-import { shared, spacing } from '@/theme';
+import { spacing, useColors, useThemedStyles, type RoleTheme } from '@/theme';
 import type { DoseSlot, MealTiming, PrescriptionItem } from '@/types/models';
 
 import { Badge } from './Badge';
@@ -48,6 +48,8 @@ interface MedicineCardProps {
 }
 
 export function MedicineCard({ item, index, onChange, onDelete }: MedicineCardProps) {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   // Quantity follows the dose and duration until the user types their own number.
   const [qtyEdited, setQtyEdited] = useState(
     () => item.total_qty !== null && item.total_qty !== computeTotal(item),
@@ -230,11 +232,12 @@ export function MedicineCard({ item, index, onChange, onDelete }: MedicineCardPr
   );
 }
 
-const styles = StyleSheet.create({
-  unsure: { borderColor: '#D99A3D', borderWidth: 2 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  flex: { flex: 1 },
-  row: { flexDirection: 'row', gap: spacing.sm },
-  suggestions: { gap: spacing.xs },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    unsure: { borderColor: colors.caution, borderWidth: 2 },
+    header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    flex: { flex: 1 },
+    row: { flexDirection: 'row', gap: spacing.sm },
+    suggestions: { gap: spacing.xs },
+    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  });

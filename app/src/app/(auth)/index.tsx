@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Icon, Screen, Text, type IconName } from '@/components';
 import { useAuthStore } from '@/stores/authStore';
-import { rolePalettes, shared, spacing, type RoleKey } from '@/theme';
+import { rolePalettes, spacing, useColors, useRoleTheme, useThemedStyles, type RoleKey, type RoleTheme } from '@/theme';
 import type { UserRole } from '@/types/models';
 
 type SignupRole = Exclude<UserRole, 'admin'>;
@@ -40,8 +40,12 @@ const ROLES: readonly {
 ];
 
 export default function WelcomeScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const [selected, setSelected] = useState<SignupRole>('patient');
-  const accent = rolePalettes[ROLES.find((r) => r.role === selected)?.palette ?? 'patient'].accent;
+  const patientTheme = useRoleTheme('patient');
+  const palettes = rolePalettes[patientTheme.scheme];
+  const accent = palettes[ROLES.find((r) => r.role === selected)?.palette ?? 'patient'].accent;
 
   return (
     <Screen
@@ -67,8 +71,8 @@ export default function WelcomeScreen() {
       }
     >
       <View style={styles.hero}>
-        <View style={[styles.logo, { backgroundColor: rolePalettes.patient.accent }]}>
-          <Icon name="clipboard" size={26} color={shared.white} />
+        <View style={[styles.logo, { backgroundColor: patientTheme.accent }]}>
+          <Icon name="clipboard" size={26} color={shared.onAccent} />
         </View>
         <Text variant="display">DawaiYaad</Text>
         <Text color={shared.textSecondary}>
@@ -81,7 +85,7 @@ export default function WelcomeScreen() {
         I am a
       </Text>
       {ROLES.map((item) => {
-        const palette = rolePalettes[item.palette];
+        const palette = palettes[item.palette];
         const isSelected = item.role === selected;
         return (
           <Card
@@ -117,6 +121,8 @@ export default function WelcomeScreen() {
 }
 
 function DevPreview() {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const setPreviewRole = useAuthStore((s) => s.setPreviewRole);
 
   return (
@@ -132,35 +138,36 @@ function DevPreview() {
   );
 }
 
-const styles = StyleSheet.create({
-  hero: { gap: spacing.sm, paddingTop: spacing.xxl, paddingBottom: spacing.lg },
-  logo: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-  },
-  sectionLabel: { marginTop: spacing.sm },
-  roleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  roleIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  roleText: { flex: 1, gap: 2 },
-  signInLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  dev: {
-    marginTop: spacing.lg,
-    padding: spacing.md,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: shared.border,
-    gap: spacing.xs,
-  },
-  devButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    hero: { gap: spacing.sm, paddingTop: spacing.xxl, paddingBottom: spacing.lg },
+    logo: {
+      width: 52,
+      height: 52,
+      borderRadius: 16,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.sm,
+    },
+    sectionLabel: { marginTop: spacing.sm },
+    roleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    roleIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    roleText: { flex: 1, gap: 2 },
+    signInLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+    dev: {
+      marginTop: spacing.lg,
+      padding: spacing.md,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: colors.border,
+      gap: spacing.xs,
+    },
+    devButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  });

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { spacing, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 
 interface ScreenProps {
   children: ReactNode;
@@ -26,6 +26,7 @@ export function Screen({
   contentStyle,
 }: ScreenProps) {
   const theme = useRoleTheme();
+  const styles = useThemedStyles(makeStyles);
   const bodyStyle = [padded && styles.padded, contentStyle];
 
   return (
@@ -50,18 +51,19 @@ export function Screen({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  flex: { flex: 1 },
-  padded: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  scrollContent: { flexGrow: 1, paddingBottom: spacing.xxl, gap: spacing.md },
-  footer: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: shared.border,
-    backgroundColor: shared.surface,
-    gap: spacing.sm,
-  },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    root: { flex: 1 },
+    flex: { flex: 1 },
+    padded: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+    scrollContent: { flexGrow: 1, paddingBottom: spacing.xxl, gap: spacing.md },
+    footer: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.md,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+      backgroundColor: colors.surface,
+      gap: spacing.sm,
+    },
+  });

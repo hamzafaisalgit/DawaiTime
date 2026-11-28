@@ -13,7 +13,7 @@ import { ActivityIndicator, AppState, Platform, StyleSheet, View } from 'react-n
 import { AppHeader, Button, Card, Screen, Text } from '@/components';
 import { ALARM_CHANNEL, isAlarmChannel, rescheduleAll } from '@/services/alarms';
 import { showToast } from '@/stores/bannerStore';
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { spacing, useColors, useRoleTheme } from '@/theme';
 
 type PowerManagerInfo = Awaited<ReturnType<typeof notifee.getPowerManagerInfo>>;
 
@@ -65,6 +65,7 @@ function triggerTime(t: TriggerNotification): number {
 }
 
 function Row({ label, value }: { label: string; value: string }) {
+  const shared = useColors();
   return (
     <View style={styles.row}>
       <Text variant="caption" color={shared.textSecondary} style={styles.label}>
@@ -78,6 +79,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export default function AlarmDiagnosticsScreen() {
+  const shared = useColors();
   const theme = useRoleTheme();
   const [data, setData] = useState<Diagnostics | null>(null);
   const [busy, setBusy] = useState(false);

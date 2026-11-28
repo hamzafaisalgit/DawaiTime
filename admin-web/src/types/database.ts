@@ -81,6 +81,38 @@ export type Database = {
           },
         ]
       }
+      care_recipients: {
+        Row: {
+          caregiver_id: string
+          created_at: string
+          id: string
+          name: string
+          relation: string
+        }
+        Insert: {
+          caregiver_id: string
+          created_at?: string
+          id?: string
+          name: string
+          relation?: string
+        }
+        Update: {
+          caregiver_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          relation?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "care_recipients_caregiver_id_fkey"
+            columns: ["caregiver_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dose_logs: {
         Row: {
           acted_at: string
@@ -322,6 +354,7 @@ export type Database = {
           id: string
           image_path: string | null
           patient_id: string
+          recipient_id: string | null
           status: Database["public"]["Enums"]["rx_status"]
           verified_at: string | null
           verified_by_pharmacy_id: string | null
@@ -332,6 +365,7 @@ export type Database = {
           id?: string
           image_path?: string | null
           patient_id: string
+          recipient_id?: string | null
           status?: Database["public"]["Enums"]["rx_status"]
           verified_at?: string | null
           verified_by_pharmacy_id?: string | null
@@ -342,6 +376,7 @@ export type Database = {
           id?: string
           image_path?: string | null
           patient_id?: string
+          recipient_id?: string | null
           status?: Database["public"]["Enums"]["rx_status"]
           verified_at?: string | null
           verified_by_pharmacy_id?: string | null
@@ -352,6 +387,13 @@ export type Database = {
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "care_recipients"
             referencedColumns: ["id"]
           },
           {
@@ -481,6 +523,44 @@ export type Database = {
             columns: ["prescription_id"]
             isOneToOne: false
             referencedRelation: "prescriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reservation_cancellations: {
+        Row: {
+          cancelled_at: string
+          id: string
+          item_count: number
+          patient_label: string
+          pharmacy_id: string
+          pickup_code: string
+          qr_token: string
+        }
+        Insert: {
+          cancelled_at?: string
+          id?: string
+          item_count?: number
+          patient_label?: string
+          pharmacy_id: string
+          pickup_code: string
+          qr_token: string
+        }
+        Update: {
+          cancelled_at?: string
+          id?: string
+          item_count?: number
+          patient_label?: string
+          pharmacy_id?: string
+          pickup_code?: string
+          qr_token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservation_cancellations_pharmacy_id_fkey"
+            columns: ["pharmacy_id"]
+            isOneToOne: false
+            referencedRelation: "pharmacies"
             referencedColumns: ["id"]
           },
         ]
@@ -657,8 +737,8 @@ export type Database = {
         | "any"
       pharmacy_status: "pending" | "approved" | "info_requested" | "rejected"
       quote_verdict: "verified" | "corrected" | "unreadable"
-      request_status: "sent" | "replied" | "expired"
-      reservation_status: "reserved" | "collected" | "expired"
+      request_status: "sent" | "replied" | "expired" | "cancelled"
+      reservation_status: "reserved" | "collected" | "expired" | "cancelled"
       rx_status:
         | "scanned"
         | "sent"
@@ -811,8 +891,8 @@ export const Constants = {
       ],
       pharmacy_status: ["pending", "approved", "info_requested", "rejected"],
       quote_verdict: ["verified", "corrected", "unreadable"],
-      request_status: ["sent", "replied", "expired"],
-      reservation_status: ["reserved", "collected", "expired"],
+      request_status: ["sent", "replied", "expired", "cancelled"],
+      reservation_status: ["reserved", "collected", "expired", "cancelled"],
       rx_status: [
         "scanned",
         "sent",

@@ -8,7 +8,7 @@ import { TestAlarmButtons } from '@/components/TestAlarmButtons';
 import { errorMessage } from '@/lib/errors';
 import { formatClockTime } from '@/lib/format';
 import { loadActiveSchedules, loadHistory } from '@/services/doses';
-import { shared, spacing, useRoleTheme } from '@/theme';
+import { spacing, useColors, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 import type { DoseStatus } from '@/types/models';
 
 const STATUS: Record<DoseStatus, { label: string; tone: BadgeTone }> = {
@@ -19,6 +19,8 @@ const STATUS: Record<DoseStatus, { label: string; tone: BadgeTone }> = {
 };
 
 export default function AlarmsScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const theme = useRoleTheme();
   const schedules = useQuery({ queryKey: ['doses', 'schedules'], queryFn: loadActiveSchedules });
   const history = useQuery({ queryKey: ['doses', 'history'], queryFn: () => loadHistory(7) });
@@ -136,11 +138,12 @@ export default function AlarmsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  content: { padding: spacing.lg, paddingTop: spacing.sm, gap: spacing.md },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  flex: { flex: 1, gap: 2 },
-  historyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: shared.border },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    root: { flex: 1 },
+    content: { padding: spacing.lg, paddingTop: spacing.sm, gap: spacing.md },
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    flex: { flex: 1, gap: 2 },
+    historyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
+    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  });

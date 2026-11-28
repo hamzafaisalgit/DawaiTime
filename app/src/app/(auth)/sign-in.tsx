@@ -5,11 +5,13 @@ import { Pressable, StyleSheet } from 'react-native';
 import { AppHeader, Button, Screen, Text, TextField } from '@/components';
 import { authErrorMessage } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
-import { rolePalettes, shared } from '@/theme';
+import { useColors, useRoleTheme } from '@/theme';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignInScreen() {
+  const shared = useColors();
+  const patientAccent = useRoleTheme('patient').accent;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export default function SignInScreen() {
           >
             <Text color={shared.textSecondary}>
               New to DawaiYaad?{' '}
-              <Text variant="bodyStrong" color={rolePalettes.patient.accent}>
+              <Text variant="bodyStrong" color={patientAccent}>
                 Create an account
               </Text>
             </Text>

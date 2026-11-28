@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { formatRupees } from '@/lib/format';
-import { shared, spacing } from '@/theme';
+import { spacing, useColors, useThemedStyles, type RoleTheme } from '@/theme';
 import type {
   Availability,
   CorrectableField,
@@ -95,6 +95,8 @@ interface VerifyLineCardProps {
 }
 
 export function VerifyLineCard({ item, index, state, onChange }: VerifyLineCardProps) {
+  const styles = useThemedStyles(makeStyles);
+  const shared = useColors();
   const unclear = (item.confidence ?? 1) < UNCLEAR && !state.confirmed;
   const changed = correctionsFor(item, state.edits) !== null;
   const e = state.edits;
@@ -194,11 +196,12 @@ export function VerifyLineCard({ item, index, state, onChange }: VerifyLineCardP
   );
 }
 
-const styles = StyleSheet.create({
-  unclear: { borderColor: '#D99A3D', borderWidth: 2 },
-  confirmed: { borderColor: shared.successText },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  flex: { flex: 1 },
-  edit: { gap: spacing.sm },
-  row: { flexDirection: 'row', gap: spacing.sm },
-});
+const makeStyles = ({ colors }: RoleTheme) =>
+  StyleSheet.create({
+    unclear: { borderColor: colors.caution, borderWidth: 2 },
+    confirmed: { borderColor: colors.successText },
+    header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    flex: { flex: 1 },
+    edit: { gap: spacing.sm },
+    row: { flexDirection: 'row', gap: spacing.sm },
+  });

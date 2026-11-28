@@ -11,7 +11,7 @@ export default function PatientTabsLayout() {
   const openScanner = () => router.push('/scan');
 
   return (
-    <Tabs screenOptions={tabScreenOptions(theme.accent, insets.bottom)}>
+    <Tabs screenOptions={tabScreenOptions(theme, insets.bottom)}>
       <Tabs.Screen name="home" options={{ title: 'Home', tabBarIcon: tabIcon('home') }} />
       <Tabs.Screen
         name="prescriptions"
