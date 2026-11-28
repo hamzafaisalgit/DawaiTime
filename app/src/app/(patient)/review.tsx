@@ -18,6 +18,7 @@ import { MedicineCard } from '@/components/MedicineCard';
 import { PrescriptionMenu } from '@/components/PrescriptionActions';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { useItemsEditor, type SaveState } from '@/hooks/useItemsEditor';
+import { useT, type TranslationKey } from '@/i18n';
 import { errorMessage } from '@/lib/errors';
 import { FunctionCallError } from '@/lib/functions';
 import {
@@ -30,32 +31,18 @@ import {
 } from '@/services/prescriptions';
 import { spacing, useColors, useThemedStyles, type RoleTheme } from '@/theme';
 
-const READ_ERRORS: Record<string, { title: string; message: string }> = {
-  not_a_prescription: {
-    title: "This doesn't look like a prescription",
-    message: 'Try again with a clear photo of the whole prescription page.',
-  },
-  unreadable: {
-    title: "We couldn't read this prescription",
-    message: 'The handwriting or photo was not clear enough. You can try again or enter it yourself.',
-  },
-  timeout: {
-    title: 'Reading took too long',
-    message: 'The connection may be slow. Try again, or enter the medicines yourself.',
-  },
-  network: {
-    title: 'No internet connection',
-    message: 'Connect to the internet and try again.',
-  },
+const READ_ERRORS: Record<string, { title: TranslationKey; message: TranslationKey }> = {
+  not_a_prescription: { title: 'review.notRx', message: 'review.notRxBody' },
+  unreadable: { title: 'review.unreadable', message: 'review.unreadableBody' },
+  timeout: { title: 'review.timeout', message: 'review.timeoutBody' },
+  network: { title: 'review.network', message: 'review.networkBody' },
 };
-const DEFAULT_READ_ERROR = {
-  title: "We couldn't read the prescription right now",
-  message: 'Try again in a moment, or enter the medicines yourself.',
-};
+const DEFAULT_READ_ERROR = { title: 'review.failed', message: 'review.failedBody' } as const;
 
 export default function ReviewScreen() {
   const styles = useThemedStyles(makeStyles);
   const { id, ocrError } = useLocalSearchParams<{ id: string; ocrError?: string }>();
+  const t = useT();
   const query = useQuery({
     queryKey: ['prescription', id],
     queryFn: () => fetchPrescription(id),
@@ -64,13 +51,13 @@ export default function ReviewScreen() {
 
   if (!query.data) {
     return (
-      <Screen header={<AppHeader title="Review medicines" />} scroll={false}>
+      <Screen header={<AppHeader title={t('review.title')} />} scroll={false}>
         {query.isError ? (
           <EmptyState
             icon="alert-circle"
-            title="Could not open this prescription"
+            title={t('actions.openFailed')}
             message={errorMessage(query.error)}
-            actionLabel="Try again"
+            actionLabel={t('common.tryAgain')}
             onAction={() => void query.refetch()}
           />
         ) : (
@@ -96,8 +83,10 @@ export default function ReviewScreen() {
 function SaveIndicator({ state }: { state: SaveState }) {
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
+  const t = useT();
   if (state === 'idle') return null;
-  const label = state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : 'Not saved';
+  const label =
+    state === 'saving' ? t('review.saving') : state === 'saved' ? t('review.saved') : t('review.notSaved');
   const color = state === 'error' ? shared.danger : shared.textSecondary;
   return (
     <View style={styles.saveIndicator} accessibilityLiveRegion="polite">
@@ -118,6 +107,7 @@ interface ReviewEditorProps {
 function ReviewEditor({ prescription, initialError, onReload }: ReviewEditorProps) {
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
+  const t = useT();
   const queryClient = useQueryClient();
   const editor = useItemsEditor(prescription.id, prescription.prescription_items);
   const [doctorName, setDoctorName] = useState(prescription.doctor_name ?? '');
@@ -168,7 +158,7 @@ function ReviewEditor({ prescription, initialError, onReload }: ReviewEditorProp
       await loadSampleItems(prescription.id);
       await onReload();
     } catch (error) {
-      Alert.alert('Could not load the sample', errorMessage(error));
+      Alert.alert(t('review.sampleFailed'), errorMessage(error));
     } finally {
       setBusy(null);
     }
@@ -179,7 +169,7 @@ function ReviewEditor({ prescription, initialError, onReload }: ReviewEditorProp
     try {
       await editor.add();
     } catch (error) {
-      Alert.alert('Could not add a medicine', errorMessage(error));
+      Alert.alert(t('review.addFailed'), errorMessage(error));
     } finally {
       setBusy(null);
     }
@@ -187,7 +177,7 @@ function ReviewEditor({ prescription, initialError, onReload }: ReviewEditorProp
 
   const removeMedicine = (itemId: string) => {
     editor.remove(itemId).catch((error: unknown) => {
-      Alert.alert('Could not remove the medicine', errorMessage(error));
+      Alert.alert(t('review.removeFailed'), errorMessage(error));
     });
   };
 
@@ -196,7 +186,7 @@ function ReviewEditor({ prescription, initialError, onReload }: ReviewEditorProp
     const saved = await editor.flushAll();
     setLeaving(false);
     if (!saved) {
-      Alert.alert('Not saved', 'Some changes could not be saved. Check your connection and try again.');
+      Alert.alert(t('review.notSaved'), t('review.notSavedBody'));
       return;
     }
     void queryClient.invalidateQueries({ queryKey: ['prescriptions'] });
@@ -207,8 +197,8 @@ function ReviewEditor({ prescription, initialError, onReload }: ReviewEditorProp
     <Screen
       header={
         <AppHeader
-          title="Review medicines"
-          subtitle="Check every line against the photo"
+          title={t('review.title')}
+          subtitle={t('review.subtitle')}
           right={
             <>
               <SaveIndicator state={editor.saveState} />
@@ -220,14 +210,14 @@ function ReviewEditor({ prescription, initialError, onReload }: ReviewEditorProp
       footer={
         <>
           <Button
-            label="Send to pharmacies to verify"
+            label={t('review.send')}
             icon="send"
             onPress={() => void leaveTo('/choose-pharmacies')}
             disabled={!hasItems || !allNamed || busy !== null}
             loading={leaving}
           />
           <Button
-            label="Set alarms now without verification"
+            label={t('review.skip')}
             variant="ghost"
             size="sm"
             onPress={() => void leaveTo('/schedule')}
@@ -242,7 +232,7 @@ function ReviewEditor({ prescription, initialError, onReload }: ReviewEditorProp
             onPress={() => setViewerOpen(true)}
             disabled={!photo.data}
             accessibilityRole="imagebutton"
-            accessibilityLabel="Open prescription photo full screen"
+            accessibilityLabel={t('review.openPhoto')}
           >
             {photo.data ? (
               <Image source={{ uri: photo.data }} style={styles.thumb} />
@@ -253,43 +243,43 @@ function ReviewEditor({ prescription, initialError, onReload }: ReviewEditorProp
             )}
           </Pressable>
           <View style={styles.flex}>
-            <Badge label="Unverified" tone="warning" icon="alert-circle" />
+            <Badge label={t('common.unverified')} tone="warning" icon="alert-circle" />
             <Text variant="caption" color={shared.textSecondary}>
-              Not yet checked by a pharmacist. Tap the photo to zoom.
+              {t('review.notChecked')}
             </Text>
           </View>
         </View>
         <TextField
-          label="Doctor or clinic"
+          label={t('review.doctor')}
           value={doctorName}
           onChangeText={changeDoctor}
-          placeholder="Optional"
+          placeholder={t('review.optional')}
           autoCapitalize="words"
         />
       </Card>
 
       {!hasItems ? (
         <Card style={failure ? styles.failure : undefined}>
-          <Text variant="heading">{failure ? failure.title : 'Add the medicines'}</Text>
+          <Text variant="heading">{failure ? t(failure.title) : t('review.addTitle')}</Text>
           <Text color={shared.textSecondary}>
-            {failure ? failure.message : 'Enter the medicines from the prescription to continue.'}
+            {failure ? t(failure.message) : t('review.addBody')}
           </Text>
           <Button
-            label={busy === 'reading' ? 'Reading prescription…' : 'Try again'}
+            label={busy === 'reading' ? t('review.readingNow') : t('common.tryAgain')}
             icon="refresh-cw"
             onPress={() => void retryReading()}
             loading={busy === 'reading'}
             disabled={busy !== null}
           />
           <Button
-            label="Enter manually"
+            label={t('review.manual')}
             icon="edit-3"
             variant="secondary"
             onPress={() => void addMedicine()}
             disabled={busy !== null}
           />
           <Button
-            label="Load sample prescription"
+            label={t('review.sample')}
             variant="ghost"
             onPress={() => void loadSample()}
             loading={busy === 'sample'}
@@ -310,7 +300,7 @@ function ReviewEditor({ prescription, initialError, onReload }: ReviewEditorProp
 
       {hasItems ? (
         <Button
-          label="Add medicine"
+          label={t('review.addMedicine')}
           icon="plus"
           variant="secondary"
           onPress={() => void addMedicine()}

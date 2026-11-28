@@ -14,7 +14,9 @@ import notifee, {
   type Notification,
 } from '@notifee/react-native';
 
+import { amountText } from '@/i18n/labels';
 import { dayPartFor, type DayPart } from '@/i18n/strings';
+import { currentTranslator, translate, type TranslationKey } from '@/i18n/translate';
 import { hasClip } from '@/lib/alarmClips';
 import { caregiverAlarmTitle, joinNames } from '@/lib/careText';
 import { supabase } from '@/lib/supabase';
@@ -53,7 +55,7 @@ export const ACTION_TURN_OFF = 'turn_off';
 
 export class ExactAlarmsDisabledError extends Error {
   constructor() {
-    super('Allow "Alarms & reminders" for DawaiYaad so alarms ring on time.');
+    super(translate('alarm.exactOff'));
   }
 }
 
@@ -142,19 +144,19 @@ export function ensureAlarmChannel(): Promise<void> {
   return channelsReady;
 }
 
-const DAY_PART_TITLE: Record<DayPart, string> = {
-  morning: 'Time for your morning medicine',
-  afternoon: 'Time for your afternoon medicine',
-  evening: 'Time for your evening medicine',
-  night: 'Time for your night medicine',
+const DAY_PART_TITLE: Record<DayPart, TranslationKey> = {
+  morning: 'alarm.title.morning',
+  afternoon: 'alarm.title.afternoon',
+  evening: 'alarm.title.evening',
+  night: 'alarm.title.night',
 };
 
 function buildNotification(id: string, payload: AlarmPayload): Notification {
   const channelId = channelIdFor(payload.dayPart);
   return {
     id,
-    title: payload.title ?? DAY_PART_TITLE[payload.dayPart],
-    body: payload.doses.map((d) => `${d.name} · ${d.amount}`).join('\n'),
+    title: payload.title ?? translate(DAY_PART_TITLE[payload.dayPart]),
+    body: payload.doses.map((d) => `${d.name} · ${amountText(d.amount, currentTranslator())}`).join('\n'),
     data: encodePayload(payload),
     android: {
       channelId,
@@ -172,9 +174,9 @@ function buildNotification(id: string, payload: AlarmPayload): Notification {
       pressAction: { id: 'default', launchActivity: 'default' },
       fullScreenAction: { id: 'default', launchActivity: 'default' },
       actions: [
-        { title: 'Already took it', pressAction: { id: ACTION_TAKEN } },
-        { title: 'Take in 5 min', pressAction: { id: ACTION_SNOOZE } },
-        { title: 'Turn off', pressAction: { id: ACTION_TURN_OFF, launchActivity: 'default' } },
+        { title: translate('alarm.notifTaken'), pressAction: { id: ACTION_TAKEN } },
+        { title: translate('alarm.notifSnooze'), pressAction: { id: ACTION_SNOOZE } },
+        { title: translate('alarm.notifTurnOff'), pressAction: { id: ACTION_TURN_OFF, launchActivity: 'default' } },
       ],
     },
   };
@@ -200,8 +202,8 @@ function payloadFor(group: DoseGroup): AlarmPayload {
   const first = group.doses[0];
   const dayInfo =
     first && first.totalDays
-      ? `Day ${Math.min(first.day, first.totalDays)} of ${first.totalDays}`
-      : 'Ongoing';
+      ? translate('alarm.dayOf', { day: Math.min(first.day, first.totalDays), total: first.totalDays })
+      : translate('alarm.ongoing');
   const people = group.doses.flatMap((d) =>
     d.recipientName ? [{ name: d.recipientName, relation: d.recipientRelation }] : [],
   );
@@ -218,7 +220,7 @@ function payloadFor(group: DoseGroup): AlarmPayload {
       timing: d.timingLabel,
       note: d.doseNote,
     })),
-    dayInfo: `${dayInfo} · ${group.doses.every((d) => d.verified) ? 'Verified' : 'Unverified'}`,
+    dayInfo: `${dayInfo} · ${translate(group.doses.every((d) => d.verified) ? 'common.verified' : 'common.unverified')}`,
   };
 }
 
@@ -365,7 +367,7 @@ export async function scheduleTestAlarm(delayMs = 60_000): Promise<Date> {
     dayPart: dayPartFor(at.getHours()),
     alarmIds: [],
     doses,
-    dayInfo: `Test alarm · ${formatClock(at.getHours() * 60 + at.getMinutes())}`,
+    dayInfo: translate('alarm.test', { time: formatClock(at.getHours() * 60 + at.getMinutes()) }),
     test: true,
   };
   await scheduleAt(buildNotification(`${TEST_PREFIX}${at.getTime()}`, payload), at.getTime());

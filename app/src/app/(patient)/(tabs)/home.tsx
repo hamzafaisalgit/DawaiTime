@@ -9,6 +9,8 @@ import { useCareRecipients } from '@/hooks/useCareRecipients';
 import { useDoses } from '@/hooks/useDoses';
 import { useNow } from '@/hooks/useNow';
 import { usePrescriptionList } from '@/hooks/usePrescriptionList';
+import { useT, type Translate } from '@/i18n';
+import { amountText, fromEnglish } from '@/i18n/labels';
 import { errorMessage } from '@/lib/errors';
 import { joinNames } from '@/lib/careText';
 import { formatClockTime } from '@/lib/format';
@@ -16,10 +18,10 @@ import { routeForStatus } from '@/services/prescriptions';
 import { useAuthStore } from '@/stores/authStore';
 import { radii, spacing, useColors, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 
-function greeting(hour: number): string {
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+function greeting(hour: number, t: Translate): string {
+  if (hour < 12) return t('home.morning');
+  if (hour < 17) return t('home.afternoon');
+  return t('home.evening');
 }
 
 interface PersonDose {
@@ -27,30 +29,37 @@ interface PersonDose {
 }
 
 // Caregivers see today's doses per person ("Abu · 2 doses"), in order of each person's first dose.
-function groupByPerson<T extends PersonDose>(rows: T[]) {
+function groupByPerson<T extends PersonDose>(rows: T[], t: Translate) {
   const groups = new Map<string, { key: string; name: string; doses: T[] }>();
   for (const row of rows) {
     const key = row.dose.recipientId ?? 'none';
-    const group = groups.get(key) ?? { key, name: row.dose.recipientName ?? 'Not assigned', doses: [] };
+    const group = groups.get(key) ?? { key, name: row.dose.recipientName ?? t('home.notAssigned'), doses: [] };
     group.doses.push(row);
     groups.set(key, group);
   }
   return [...groups.values()];
 }
 
-function untilLabel(ms: number): string {
-  if (ms <= 60_000) return 'now';
+function untilLabel(ms: number, t: Translate): string {
+  if (ms <= 60_000) return t('home.now');
   const minutes = Math.round(ms / 60_000);
-  if (minutes < 60) return `in ${minutes} min`;
+  if (minutes < 60) return t('home.inMin', { m: minutes });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return rest ? `in ${hours} h ${rest} min` : `in ${hours} h`;
+  return rest ? t('home.inHourMin', { h: hours, m: rest }) : t('home.inHour', { h: hours });
 }
+
+const STATUS_SHORT = {
+  snoozed: 'doseStatus.snoozedShort',
+  skipped: 'doseStatus.skippedShort',
+  missed: 'doseStatus.missedShort',
+} as const;
 
 export default function PatientHomeScreen() {
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
   const theme = useRoleTheme();
+  const t = useT();
   const profile = useAuthStore((s) => s.profile);
   const now = useNow(30_000);
   const { list, photos } = usePrescriptionList(1);
@@ -90,7 +99,7 @@ export default function PatientHomeScreen() {
     try {
       await toggleTaken(alarmId, at);
     } catch (error) {
-      Alert.alert('Could not update', errorMessage(error));
+      Alert.alert(t('home.updateFailed'), errorMessage(error));
     } finally {
       setToggling(null);
     }
@@ -110,8 +119,8 @@ export default function PatientHomeScreen() {
             {[dose.name, dose.strength].filter(Boolean).join(' ')}
           </Text>
           <Text variant="caption" color={shared.textSecondary}>
-            {dose.amountLabel} · {dose.timingLabel}
-            {status && !taken ? ` · ${status}` : ''}
+            {amountText(dose.amountLabel, t)} · {fromEnglish(dose.timingLabel, t)}
+            {status && status !== 'taken' ? ` · ${t(STATUS_SHORT[status])}` : ''}
           </Text>
         </View>
         <Pressable
@@ -119,7 +128,10 @@ export default function PatientHomeScreen() {
           disabled={toggling === key}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: taken }}
-          accessibilityLabel={`${dose.name} at ${formatClockTime(at.toISOString())}, ${taken ? 'taken' : 'not taken'}`}
+          accessibilityLabel={t(taken ? 'home.doseTaken' : 'home.doseNotTaken', {
+            name: dose.name,
+            time: formatClockTime(at.toISOString()),
+          })}
           style={[
             styles.tick,
             taken ? { backgroundColor: theme.accent, borderColor: theme.accent } : { borderColor: shared.border },
@@ -142,8 +154,9 @@ export default function PatientHomeScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[theme.accent]} />}
       >
         <Text variant="title">
-          {greeting(new Date(now).getHours())}
-          {firstName ? `, ${firstName}` : ''}
+          {firstName
+            ? t('home.greetingName', { greeting: greeting(new Date(now).getHours(), t), name: firstName })
+            : greeting(new Date(now).getHours(), t)}
         </Text>
 
         <JudgeGuide />
@@ -153,19 +166,19 @@ export default function PatientHomeScreen() {
         {next ? (
           <View style={[styles.nextCard, { backgroundColor: theme.accent }]}>
             <Text variant="label" color={shared.onAccent} style={styles.soft}>
-              Next dose · {untilLabel(next.at.getTime() - now)}
+              {t('home.nextDose', { when: untilLabel(next.at.getTime() - now, t) })}
             </Text>
             <Text variant="display" color={shared.onAccent}>
               {formatClockTime(next.at.toISOString())}
             </Text>
             {nextFor ? (
               <Text variant="bodyStrong" color={shared.onAccent}>
-                For {nextFor}
+                {t('rxCard.for', { name: nextFor })}
               </Text>
             ) : null}
             {next.doses.map((d) => (
               <Text key={d.alarmId} variant="bodyStrong" color={shared.onAccent}>
-                {[d.name, d.strength].filter(Boolean).join(' ')} · {d.amountLabel}
+                {[d.name, d.strength].filter(Boolean).join(' ')} · {amountText(d.amountLabel, t)}
               </Text>
             ))}
           </View>
@@ -173,7 +186,7 @@ export default function PatientHomeScreen() {
 
         {isCaregiver && hasSchedules && recipients.length > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            <Chip label="Everyone" selected={person === null} onPress={() => setPerson(null)} />
+            <Chip label={t('home.everyone')} selected={person === null} onPress={() => setPerson(null)} />
             {recipients.map((r) => (
               <Chip key={r.id} label={r.name} selected={person === r.id} onPress={() => setPerson(r.id)} />
             ))}
@@ -183,9 +196,9 @@ export default function PatientHomeScreen() {
         {hasSchedules ? (
           <Card>
             <View style={styles.rowBetween}>
-              <Text variant="heading">Today</Text>
+              <Text variant="heading">{t('home.today')}</Text>
               <Text variant="bodyStrong" color={theme.accent}>
-                {takenCount} of {shownDoses.length} taken
+                {t('home.takenOf', { taken: takenCount, total: shownDoses.length })}
               </Text>
             </View>
             <View style={styles.track}>
@@ -200,13 +213,16 @@ export default function PatientHomeScreen() {
               />
             </View>
             {shownDoses.length === 0 ? (
-              <Text color={shared.textSecondary}>No doses due today.</Text>
+              <Text color={shared.textSecondary}>{t('home.noDosesToday')}</Text>
             ) : null}
             {isCaregiver
-              ? groupByPerson(shownDoses).map((group) => (
+              ? groupByPerson(shownDoses, t).map((group) => (
                   <View key={group.key} style={styles.personGroup}>
                     <Text variant="label" color={theme.accent}>
-                      {group.name} · {group.doses.length} {group.doses.length === 1 ? 'dose' : 'doses'}
+                      {group.name} ·{' '}
+                      {t(group.doses.length === 1 ? 'common.doses.one' : 'common.doses.other', {
+                        count: group.doses.length,
+                      })}
                     </Text>
                     {group.doses.map(renderDose)}
                   </View>
@@ -215,16 +231,14 @@ export default function PatientHomeScreen() {
           </Card>
         ) : !schedules.isPending ? (
           <Card>
-            <Text variant="heading">No reminders yet</Text>
-            <Text color={shared.textSecondary}>
-              Scan a prescription, then start reminders. Your doses for the day will show here.
-            </Text>
-            <Button label="Scan prescription" icon="camera" onPress={() => router.push('/scan')} />
+            <Text variant="heading">{t('home.noReminders')}</Text>
+            <Text color={shared.textSecondary}>{t('home.noRemindersBody')}</Text>
+            <Button label={t('common.scanPrescription')} icon="camera" onPress={() => router.push('/scan')} />
           </Card>
         ) : null}
 
         <Text variant="label" color={shared.textSecondary}>
-          Latest prescription
+          {t('home.latest')}
         </Text>
         {list.isPending ? (
           <ActivityIndicator color={theme.accent} />
@@ -239,9 +253,9 @@ export default function PatientHomeScreen() {
           <Card>
             <EmptyState
               icon="camera"
-              title="Scan your first prescription"
-              message="We read it, a pharmacist checks it, and you get Urdu reminders for every dose."
-              actionLabel="Scan prescription"
+              title={t('home.firstTitle')}
+              message={t('home.firstBody')}
+              actionLabel={t('common.scanPrescription')}
               onAction={() => router.push('/scan')}
             />
           </Card>

@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { AppHeader, Badge, Button, Card, EmptyState, Icon, Screen, Text } from '@/components';
 import { PharmacyMap, type MapPin } from '@/components/PharmacyMap';
+import { useT } from '@/i18n';
 import { demoPosition } from '@/lib/demoLocation';
 import { errorMessage } from '@/lib/errors';
 import { FunctionCallError } from '@/lib/functions';
@@ -36,13 +37,20 @@ function PharmacyRow({
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
   const theme = useRoleTheme();
+  const t = useT();
   const distance = pharmacy.is_demo ? null : formatDistance(pharmacy.distance_km);
 
   return (
     <Card
       onPress={onPress}
       selected={selected}
-      accessibilityLabel={`${number}. ${pharmacy.name}${distance ? `, ${distance} away` : ''}${selected ? ', selected' : ''}`}
+      accessibilityLabel={[
+        `${number}. ${pharmacy.name}`,
+        distance ? t('choose.away', { distance }) : null,
+        selected ? t('choose.selected') : null,
+      ]
+        .filter(Boolean)
+        .join(', ')}
     >
       <View style={styles.row}>
         <View
@@ -65,9 +73,9 @@ function PharmacyRow({
             {pharmacy.address}
           </Text>
           <View style={styles.tags}>
-            <Badge label="Verified pharmacy" tone="success" icon="shield" />
+            <Badge label={t('choose.verifiedPharmacy')} tone="success" icon="shield" />
             {distance ? <Badge label={distance} tone="neutral" icon="map-pin" /> : null}
-            {pharmacy.is_demo ? <Badge label="Demo · replies automatically" tone="info" /> : null}
+            {pharmacy.is_demo ? <Badge label={t('choose.demo')} tone="info" /> : null}
           </View>
         </View>
         <Icon
@@ -85,6 +93,7 @@ export default function ChoosePharmaciesScreen() {
   const shared = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useRoleTheme();
+  const t = useT();
   const queryClient = useQueryClient();
   const [coords, setCoords] = useState<Coordinates | null>(null);
   const [locationState, setLocationState] = useState<LocationState>('locating');
@@ -128,7 +137,7 @@ export default function ChoosePharmaciesScreen() {
       return;
     }
     if (selected.length >= MAX_PHARMACIES) {
-      Alert.alert('Up to 5 pharmacies', 'Unselect one before choosing another.');
+      Alert.alert(t('choose.limitTitle'), t('choose.limitBody'));
       return;
     }
     setSelection([...selected, pharmacyId]);
@@ -162,7 +171,7 @@ export default function ChoosePharmaciesScreen() {
         setSelection(null);
         void nearby.refetch();
       }
-      Alert.alert('Could not send', errorMessage(error));
+      Alert.alert(t('choose.sendFailed'), errorMessage(error));
     },
   });
 
@@ -170,14 +179,14 @@ export default function ChoosePharmaciesScreen() {
 
   return (
     <Screen
-      header={<AppHeader title="Choose pharmacies" subtitle={`Pick up to ${MAX_PHARMACIES}`} />}
+      header={<AppHeader title={t('choose.title')} subtitle={t('choose.subtitle', { max: MAX_PHARMACIES })} />}
       footer={
         <>
           <Text variant="caption" color={shared.textSecondary} align="center">
-            Pharmacies only see the prescription photo and the medicine details.
+            {t('choose.privacy')}
           </Text>
           <Button
-            label={count === 1 ? 'Send to 1 pharmacy' : `Send to ${count} pharmacies`}
+            label={count === 1 ? t('choose.sendOne') : t('choose.sendMany', { count })}
             icon="send"
             onPress={() => send.mutate()}
             loading={send.isPending}
@@ -190,22 +199,22 @@ export default function ChoosePharmaciesScreen() {
         <View style={styles.loading}>
           <ActivityIndicator color={theme.accent} />
           <Text color={shared.textSecondary}>
-            {locationState === 'locating' ? 'Finding your location…' : 'Finding pharmacies…'}
+            {locationState === 'locating' ? t('choose.locating') : t('choose.finding')}
           </Text>
         </View>
       ) : nearby.isError ? (
         <EmptyState
           icon="wifi-off"
-          title="Could not load pharmacies"
+          title={t('choose.loadFailed')}
           message={errorMessage(nearby.error)}
-          actionLabel="Try again"
+          actionLabel={t('common.tryAgain')}
           onAction={() => void nearby.refetch()}
         />
       ) : pharmacies.length === 0 ? (
         <EmptyState
           icon="map-pin"
-          title="No pharmacies nearby yet"
-          message="No approved pharmacies are taking requests within 15 km of you."
+          title={t('choose.none')}
+          message={t('choose.noneBody')}
         />
       ) : (
         <>
@@ -215,12 +224,12 @@ export default function ChoosePharmaciesScreen() {
           {locationState === 'unavailable' ? (
             <Card style={styles.notice}>
               <Text variant="caption" color={shared.warningText}>
-                Location is off, so distances are unavailable. Showing pharmacies you can still use.
+                {t('choose.locationOff')}
               </Text>
             </Card>
           ) : null}
           <Text variant="label" color={shared.textSecondary}>
-            {count} of {MAX_PHARMACIES} selected
+            {t('choose.count', { count, max: MAX_PHARMACIES })}
           </Text>
           {pharmacies.map((pharmacy, index) => (
             <PharmacyRow

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
+import { useT } from '@/i18n';
 import { errorMessage } from '@/lib/errors';
 import { formatClockTime } from '@/lib/format';
 import { ExactAlarmsDisabledError, scheduleTestAlarm } from '@/services/alarms';
@@ -19,6 +20,7 @@ export function TestAlarmButtons({ primary = false }: { primary?: boolean }) {
   const [busy, setBusy] = useState<Delay | null>(null);
   const queryClient = useQueryClient();
   const userId = useAuthStore((s) => s.profile?.id);
+  const t = useT();
 
   const test = async (minutes: Delay) => {
     setBusy(minutes);
@@ -29,20 +31,19 @@ export function TestAlarmButtons({ primary = false }: { primary?: boolean }) {
           queryClient.invalidateQueries({ queryKey: GUIDE_KEY }),
         );
       }
+      const time = formatClockTime(at.toISOString());
       showToast(
-        'Test alarm set',
-        minutes === 3
-          ? `It rings at ${formatClockTime(at.toISOString())}. Close the app and lock the phone now.`
-          : `It rings at ${formatClockTime(at.toISOString())}. Lock the phone to see it full screen.`,
+        t('testAlarm.set'),
+        minutes === 3 ? t('testAlarm.ring3', { time }) : t('testAlarm.ring1', { time }),
       );
     } catch (error) {
       if (error instanceof ExactAlarmsDisabledError) {
-        Alert.alert('Allow alarms first', error.message, [
-          { text: 'Not now', style: 'cancel' },
-          { text: 'Open alarm settings', onPress: () => router.push('/alarm-setup') },
+        Alert.alert(t('testAlarm.allowFirst'), error.message, [
+          { text: t('common.notNow'), style: 'cancel' },
+          { text: t('testAlarm.openSettings'), onPress: () => router.push('/alarm-setup') },
         ]);
       } else {
-        Alert.alert('Could not set the test alarm', errorMessage(error));
+        Alert.alert(t('testAlarm.failed'), errorMessage(error));
       }
     } finally {
       setBusy(null);
@@ -52,7 +53,7 @@ export function TestAlarmButtons({ primary = false }: { primary?: boolean }) {
   return (
     <View style={styles.wrap}>
       <Button
-        label="Test alarm in 1 minute"
+        label={t('testAlarm.in1')}
         icon="clock"
         variant={primary ? 'primary' : 'secondary'}
         onPress={() => void test(1)}
@@ -60,7 +61,7 @@ export function TestAlarmButtons({ primary = false }: { primary?: boolean }) {
         disabled={busy !== null}
       />
       <Button
-        label="Test alarm in 3 minutes (close the app now)"
+        label={t('testAlarm.in3')}
         icon="moon"
         variant="ghost"
         size="sm"

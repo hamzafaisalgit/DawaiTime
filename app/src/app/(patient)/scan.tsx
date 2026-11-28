@@ -10,6 +10,7 @@ import { Button, EmptyState, Icon, IconButton, Screen, Text } from '@/components
 import { PersonFormModal } from '@/components/PersonFormModal';
 import { RecipientPicker } from '@/components/RecipientPicker';
 import { CARE_RECIPIENTS_KEY, useCareRecipients } from '@/hooks/useCareRecipients';
+import { useT } from '@/i18n';
 import { errorMessage } from '@/lib/errors';
 import { FunctionCallError } from '@/lib/functions';
 import { addCareRecipient, lastUsedRecipient, rememberRecipient } from '@/services/careRecipients';
@@ -37,9 +38,10 @@ function CornerGuides() {
 function ProgressSteps({ step }: { step: Step }) {
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
+  const t = useT();
   const steps: { key: Step; label: string }[] = [
-    { key: 'uploading', label: 'Uploading photo' },
-    { key: 'reading', label: 'Reading prescription' },
+    { key: 'uploading', label: t('scan.uploading') },
+    { key: 'reading', label: t('scan.reading') },
   ];
   const currentIndex = steps.findIndex((s) => s.key === step);
 
@@ -66,7 +68,7 @@ function ProgressSteps({ step }: { step: Step }) {
       })}
       {step === 'reading' ? (
         <Text variant="caption" color="rgba(255,255,255,0.8)">
-          This can take up to 40 seconds.
+          {t('scan.wait')}
         </Text>
       ) : null}
     </View>
@@ -84,6 +86,7 @@ interface PreviewOverlayProps {
 
 function PreviewOverlay({ uri, step, onRetake, onConfirm, picker }: PreviewOverlayProps) {
   const styles = useThemedStyles(makeStyles);
+  const t = useT();
   if (!uri) return null;
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -97,14 +100,14 @@ function PreviewOverlay({ uri, step, onRetake, onConfirm, picker }: PreviewOverl
           ) : (
             <View style={styles.previewButtons}>
               <Button
-                label="Retake"
+                label={t('scan.retake')}
                 variant="secondary"
                 icon="rotate-ccw"
                 fullWidth={false}
                 style={styles.flex}
                 onPress={onRetake}
               />
-              <Button label="Use photo" icon="check" fullWidth={false} style={styles.flex} onPress={onConfirm} />
+              <Button label={t('scan.usePhoto')} icon="check" fullWidth={false} style={styles.flex} onPress={onConfirm} />
             </View>
           )}
         </SafeAreaView>
@@ -116,6 +119,7 @@ function PreviewOverlay({ uri, step, onRetake, onConfirm, picker }: PreviewOverl
 export default function ScanScreen() {
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
+  const t = useT();
   const queryClient = useQueryClient();
   const profile = useAuthStore((s) => s.profile);
   const [permission, requestPermission] = useCameraPermissions();
@@ -144,7 +148,7 @@ export default function ScanScreen() {
       const uri = await pickImage('library');
       if (uri) setPhotoUri(uri);
     } catch (error) {
-      Alert.alert('Could not open photos', errorMessage(error));
+      Alert.alert(t('scan.photosFailed'), errorMessage(error));
     }
   };
 
@@ -155,7 +159,7 @@ export default function ScanScreen() {
       const photo = await camera.current.takePictureAsync({ quality: 0.85 });
       if (photo?.uri) setPhotoUri(photo.uri);
     } catch (error) {
-      Alert.alert('Could not take the photo', errorMessage(error));
+      Alert.alert(t('scan.captureFailed'), errorMessage(error));
     } finally {
       setCapturing(false);
     }
@@ -164,7 +168,7 @@ export default function ScanScreen() {
   const confirmPhoto = async (forRecipient: string | null = null) => {
     if (!photoUri) return;
     if (!profile) {
-      Alert.alert('Sign in needed', 'Sign in to scan and save prescriptions.');
+      Alert.alert(t('scan.signInNeeded'), t('scan.signInBody'));
       return;
     }
     setStep('uploading');
@@ -174,7 +178,7 @@ export default function ScanScreen() {
       if (forRecipient) void rememberRecipient(profile.id, forRecipient);
     } catch (error) {
       setStep(null);
-      const title = error instanceof PermissionDeniedError ? 'Permission needed' : 'Upload failed';
+      const title = error instanceof PermissionDeniedError ? t('scan.permissionNeeded') : t('scan.uploadFailed');
       Alert.alert(title, errorMessage(error));
       return;
     }
@@ -194,7 +198,7 @@ export default function ScanScreen() {
   };
 
   const addPerson = async (name: string, relation: string) => {
-    if (!profile) throw new Error('Please sign in again.');
+    if (!profile) throw new Error(t('errors.signInAgain'));
     const person = await addCareRecipient(profile.id, name, relation);
     await queryClient.invalidateQueries({ queryKey: CARE_RECIPIENTS_KEY });
     setPicked(person.id);
@@ -225,8 +229,8 @@ export default function ScanScreen() {
       />
       <PersonFormModal
         visible={addingPerson}
-        title="Add a person"
-        submitLabel="Add"
+        title={t('care.addPerson')}
+        submitLabel={t('common.add')}
         onClose={() => setAddingPerson(false)}
         onSubmit={addPerson}
       />
@@ -243,16 +247,16 @@ export default function ScanScreen() {
         <View style={styles.permission}>
           <EmptyState
             icon="camera-off"
-            title="Camera access needed"
-            message="DawaiYaad uses the camera only to photograph your prescription. You can also choose a photo from your gallery."
+            title={t('scan.cameraNeeded')}
+            message={t('scan.cameraWhy')}
           />
           {permission.canAskAgain ? (
-            <Button label="Allow camera" icon="camera" onPress={() => void requestPermission()} />
+            <Button label={t('scan.allowCamera')} icon="camera" onPress={() => void requestPermission()} />
           ) : (
-            <Button label="Open settings" icon="settings" onPress={() => void Linking.openSettings()} />
+            <Button label={t('scan.openSettings')} icon="settings" onPress={() => void Linking.openSettings()} />
           )}
-          <Button label="Choose from gallery" icon="image" variant="secondary" onPress={fromGallery} />
-          <Button label="Cancel" variant="ghost" onPress={close} />
+          <Button label={t('scan.gallery')} icon="image" variant="secondary" onPress={fromGallery} />
+          <Button label={t('common.cancel')} variant="ghost" onPress={close} />
         </View>
         {overlay}
       </Screen>
@@ -272,13 +276,13 @@ export default function ScanScreen() {
       <CornerGuides />
 
       <SafeAreaView edges={['top']} style={styles.topBar}>
-        <IconButton icon="x" accessibilityLabel="Close scanner" onPress={close} color={shared.white} background="rgba(0,0,0,0.35)" />
-        <Text variant="bodyStrong" color={shared.white}>
-          Fit the prescription in the frame
+        <IconButton icon="x" accessibilityLabel={t('scan.close')} onPress={close} color={shared.white} background="rgba(0,0,0,0.35)" />
+        <Text variant="bodyStrong" color={shared.white} style={styles.flexText} align="center">
+          {t('scan.fit')}
         </Text>
         <IconButton
           icon={flash === 'on' ? 'zap' : 'zap-off'}
-          accessibilityLabel={flash === 'on' ? 'Turn flash off' : 'Turn flash on'}
+          accessibilityLabel={flash === 'on' ? t('scan.flashOff') : t('scan.flashOn')}
           onPress={() => setFlash((f) => (f === 'on' ? 'off' : 'on'))}
           color={shared.white}
           background="rgba(0,0,0,0.35)"
@@ -286,12 +290,12 @@ export default function ScanScreen() {
       </SafeAreaView>
 
       <SafeAreaView edges={['bottom']} style={styles.bottomBar}>
-        <IconButton icon="image" accessibilityLabel="Choose from gallery" onPress={() => void fromGallery()} color={shared.white} background="rgba(0,0,0,0.35)" size={24} />
+        <IconButton icon="image" accessibilityLabel={t('scan.gallery')} onPress={() => void fromGallery()} color={shared.white} background="rgba(0,0,0,0.35)" size={24} />
         <Pressable
           onPress={() => void capture()}
           disabled={!cameraReady || capturing}
           accessibilityRole="button"
-          accessibilityLabel="Take photo"
+          accessibilityLabel={t('scan.takePhoto')}
           style={({ pressed }) => [styles.shutter, pressed && styles.shutterPressed]}
         >
           {capturing ? <ActivityIndicator color={fixedColors.alarmAccent} /> : <View style={styles.shutterInner} />}
@@ -308,6 +312,7 @@ const makeStyles = ({ colors }: RoleTheme) =>
   StyleSheet.create({
     black: { flex: 1, backgroundColor: '#000' },
     flex: { flex: 1 },
+    flexText: { flex: 1, paddingHorizontal: spacing.sm },
     permission: { flex: 1, justifyContent: 'center', gap: spacing.sm },
     guides: {
       position: 'absolute',

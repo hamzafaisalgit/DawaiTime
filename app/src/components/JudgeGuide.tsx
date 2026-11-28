@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useT, type Translate } from '@/i18n';
 import { routeForStatus } from '@/services/prescriptions';
 import { dismissGuide, GUIDE_KEY, loadGuideProgress, type GuideProgress } from '@/services/judgeGuide';
 import { useAuthStore } from '@/stores/authStore';
@@ -19,7 +20,7 @@ interface GuideStep {
   open: () => void;
 }
 
-function stepsFor(p: GuideProgress): GuideStep[] {
+function stepsFor(p: GuideProgress, t: Translate): GuideStep[] {
   const latest = p.prescriptions[0];
   const find = (...statuses: string[]) => p.prescriptions.find((rx) => statuses.includes(rx.status));
   const scanned = find('scanned');
@@ -28,21 +29,21 @@ function stepsFor(p: GuideProgress): GuideStep[] {
 
   return [
     {
-      label: 'Scan a prescription',
-      hint: 'Or tap "Load sample prescription" if it can\'t be read',
+      label: t('guide.scan'),
+      hint: t('guide.scanHint'),
       done: p.prescriptions.length > 0,
       open: () => router.push('/scan'),
     },
     {
-      label: 'Send to a demo pharmacy',
-      hint: 'Demo pharmacies reply in about 15 seconds',
+      label: t('guide.send'),
+      hint: t('guide.sendHint'),
       done: p.sent,
       open: () =>
         scanned ? router.push({ pathname: '/review', params: { id: scanned.id } }) : router.push('/scan'),
     },
     {
-      label: 'Reserve',
-      hint: 'Pick a reply and get a pickup code',
+      label: t('guide.reserve'),
+      hint: t('guide.reserveHint'),
       done: p.reserved,
       open: () =>
         waiting
@@ -52,8 +53,8 @@ function stepsFor(p: GuideProgress): GuideStep[] {
             : router.push('/scan'),
     },
     {
-      label: 'Set up alarms',
-      hint: 'Start reminders from the schedule',
+      label: t('guide.alarms'),
+      hint: t('guide.alarmsHint'),
       done: p.alarms,
       open: () =>
         forAlarms
@@ -61,8 +62,8 @@ function stepsFor(p: GuideProgress): GuideStep[] {
           : router.push('/scan'),
     },
     {
-      label: 'Test alarm in 1 minute',
-      hint: 'Then lock your phone and wait',
+      label: t('guide.test'),
+      hint: t('guide.testHint'),
       done: p.testAlarm,
       open: () => router.push('/alarms'),
     },
@@ -72,6 +73,7 @@ function stepsFor(p: GuideProgress): GuideStep[] {
 export function JudgeGuide() {
   const theme = useRoleTheme();
   const colors = theme.colors;
+  const t = useT();
   const queryClient = useQueryClient();
   const userId = useAuthStore((s) => s.profile?.id);
   const progress = useQuery({
@@ -82,7 +84,7 @@ export function JudgeGuide() {
 
   const data = progress.data;
   if (!data || data.dismissed || !userId) return null;
-  const steps = stepsFor(data);
+  const steps = stepsFor(data, t);
   const doneCount = steps.filter((s) => s.done).length;
   if (doneCount === steps.length) return null;
 
@@ -95,19 +97,19 @@ export function JudgeGuide() {
     <Card>
       <View style={styles.header}>
         <View style={styles.flex}>
-          <Text variant="heading">Try DawaiYaad in 2 minutes</Text>
+          <Text variant="heading">{t('guide.title')}</Text>
           <Text variant="caption" color={colors.textSecondary}>
-            {doneCount} of {steps.length} done · each step ticks itself
+            {t('guide.progress', { done: doneCount, total: steps.length })}
           </Text>
         </View>
-        <IconButton icon="x" accessibilityLabel="Hide this guide" onPress={dismiss} color={colors.textSecondary} />
+        <IconButton icon="x" accessibilityLabel={t('guide.hide')} onPress={dismiss} color={colors.textSecondary} />
       </View>
       {steps.map((step, index) => (
         <Pressable
           key={step.label}
           onPress={step.open}
           accessibilityRole="button"
-          accessibilityLabel={`Step ${index + 1}: ${step.label}${step.done ? ', done' : ''}`}
+          accessibilityLabel={t(step.done ? 'guide.stepDoneA11y' : 'guide.stepA11y', { n: index + 1, label: step.label })}
           style={({ pressed }) => [styles.step, { borderColor: colors.border }, pressed && styles.pressed]}
         >
           <View

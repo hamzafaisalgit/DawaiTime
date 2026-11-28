@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useT } from '@/i18n';
 import { sizes, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 
 import { Icon } from './Icon';
@@ -7,13 +8,14 @@ import { Icon } from './Icon';
 export function ScanTabButton({ onPress }: { onPress: () => void }) {
   const theme = useRoleTheme();
   const styles = useThemedStyles(makeStyles);
+  const t = useT();
 
   return (
     <View style={styles.slot}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel="Scan a prescription"
+        accessibilityLabel={t('tabs.scanLabel')}
         style={({ pressed }) => [
           styles.button,
           { backgroundColor: pressed ? theme.accentPressed : theme.accent },

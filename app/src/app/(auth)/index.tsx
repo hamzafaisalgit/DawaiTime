@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Icon, Screen, Text, type IconName } from '@/components';
+import { LanguageToggle } from '@/components/LanguageToggle';
+import { useT, type TranslationKey } from '@/i18n';
 import { useAuthStore } from '@/stores/authStore';
 import { rolePalettes, spacing, useColors, useRoleTheme, useThemedStyles, type RoleKey, type RoleTheme } from '@/theme';
 import type { UserRole } from '@/types/models';
@@ -11,29 +13,29 @@ type SignupRole = Exclude<UserRole, 'admin'>;
 
 const ROLES: readonly {
   role: SignupRole;
-  title: string;
-  description: string;
+  title: TranslationKey;
+  description: TranslationKey;
   icon: IconName;
   palette: RoleKey;
 }[] = [
   {
     role: 'patient',
-    title: 'Patient',
-    description: 'Scan your prescription and get medicine reminders',
+    title: 'welcome.patient',
+    description: 'welcome.patientDesc',
     icon: 'user',
     palette: 'patient',
   },
   {
     role: 'caregiver',
-    title: 'Caregiver',
-    description: 'Manage medicines for a parent or family member',
+    title: 'welcome.caregiver',
+    description: 'welcome.caregiverDesc',
     icon: 'heart',
     palette: 'patient',
   },
   {
     role: 'pharmacy',
-    title: 'Pharmacy',
-    description: 'Verify prescriptions and receive orders nearby',
+    title: 'welcome.pharmacy',
+    description: 'welcome.pharmacyDesc',
     icon: 'plus-square',
     palette: 'pharmacy',
   },
@@ -42,6 +44,7 @@ const ROLES: readonly {
 export default function WelcomeScreen() {
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
+  const t = useT();
   const [selected, setSelected] = useState<SignupRole>('patient');
   const patientTheme = useRoleTheme('patient');
   const palettes = rolePalettes[patientTheme.scheme];
@@ -52,7 +55,7 @@ export default function WelcomeScreen() {
       footer={
         <>
           <Button
-            label="Continue"
+            label={t('common.continue')}
             onPress={() => router.push({ pathname: '/sign-up', params: { role: selected } })}
           />
           <Pressable
@@ -61,28 +64,28 @@ export default function WelcomeScreen() {
             style={styles.signInLink}
           >
             <Text color={shared.textSecondary}>
-              Already have an account?{' '}
+              {t('welcome.haveAccount')}{' '}
               <Text variant="bodyStrong" color={accent}>
-                Sign in
+                {t('welcome.signIn')}
               </Text>
             </Text>
           </Pressable>
         </>
       }
     >
+      <View style={styles.languageRow}>
+        <LanguageToggle />
+      </View>
       <View style={styles.hero}>
         <View style={[styles.logo, { backgroundColor: patientTheme.accent }]}>
           <Icon name="clipboard" size={26} color={shared.onAccent} />
         </View>
-        <Text variant="display">DawaiYaad</Text>
-        <Text color={shared.textSecondary}>
-          Photograph your prescription, get it checked by a licensed pharmacist, and never miss a
-          dose with Urdu reminders.
-        </Text>
+        <Text variant="display">{t('brand.name')}</Text>
+        <Text color={shared.textSecondary}>{t('welcome.tagline')}</Text>
       </View>
 
       <Text variant="label" color={shared.textSecondary} style={styles.sectionLabel}>
-        I am a
+        {t('welcome.iAm')}
       </Text>
       {ROLES.map((item) => {
         const palette = palettes[item.palette];
@@ -92,7 +95,7 @@ export default function WelcomeScreen() {
             key={item.role}
             onPress={() => setSelected(item.role)}
             selected={isSelected}
-            accessibilityLabel={`${item.title}. ${item.description}`}
+            accessibilityLabel={`${t(item.title)}. ${t(item.description)}`}
             style={isSelected ? { borderColor: palette.accent } : undefined}
           >
             <View style={styles.roleRow}>
@@ -100,9 +103,9 @@ export default function WelcomeScreen() {
                 <Icon name={item.icon} size={22} color={palette.accent} />
               </View>
               <View style={styles.roleText}>
-                <Text variant="heading">{item.title}</Text>
+                <Text variant="heading">{t(item.title)}</Text>
                 <Text variant="caption" color={shared.textSecondary}>
-                  {item.description}
+                  {t(item.description)}
                 </Text>
               </View>
               <Icon
@@ -140,7 +143,8 @@ function DevPreview() {
 
 const makeStyles = ({ colors }: RoleTheme) =>
   StyleSheet.create({
-    hero: { gap: spacing.sm, paddingTop: spacing.xxl, paddingBottom: spacing.lg },
+    languageRow: { alignItems: 'flex-end', paddingTop: spacing.sm },
+    hero: { gap: spacing.sm, paddingTop: spacing.sm, paddingBottom: spacing.lg },
     logo: {
       width: 52,
       height: 52,

@@ -2,111 +2,164 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { site, videoEmbed } from '../lib/siteConfig';
+import { CredentialsCard } from '../components/Credentials';
+import { isAppleMobile, site, videoEmbed } from '../lib/siteConfig';
 
 const HOW_IT_WORKS = [
   {
-    title: 'Scan the prescription',
-    text: 'Take a photo of a handwritten prescription. DawaiYaad reads every medicine, dose and duration.',
+    title: 'Scan',
+    text: 'Photograph a handwritten prescription. AI reads every medicine, dose and duration.',
   },
   {
-    title: 'A pharmacist checks it',
-    text: 'Send it to up to five licensed pharmacies nearby. They compare the photo, correct mistakes and quote prices.',
+    title: 'Verify',
+    text: 'Up to five licensed pharmacies nearby check it against the photo, fix mistakes and reply with stock and price.',
   },
   {
-    title: 'Reserve and collect',
-    text: 'Pick the best reply, reserve for four hours and collect with a single-use QR code.',
+    title: 'Pick up',
+    text: 'Reserve the best reply for four hours and collect at the counter with a single-use code.',
   },
   {
-    title: 'Never miss a dose',
-    text: 'The schedule becomes full-screen alarms with an Urdu voice, timed around your meals.',
+    title: 'Remember',
+    text: 'Your schedule becomes full-screen alarms with an Urdu voice, timed around your meals.',
   },
+];
+
+const FOR_PHARMACIES = [
+  'Nearby patients find you when they send a prescription, without paying for ads.',
+  'A verified badge once your licence and documents are approved.',
+  'Reservations bring customers to your counter with the order already confirmed.',
 ];
 
 const INSTALL_STEPS = [
-  { title: 'Download the APK', text: 'Tap "Download for Android" on your phone, or scan the QR code.' },
+  { title: 'Download', text: 'Tap "Download for Android" on your phone, or scan the QR code from a computer.' },
   {
     title: 'Allow the install',
-    text: 'When Android asks, allow installing apps from your browser ("unknown apps"). This is only for this download.',
+    text: 'When Android asks, allow your browser to "Install unknown apps". This is only for this download.',
   },
-  { title: 'Open DawaiYaad', text: 'Open the downloaded file, tap Install, then open the app and sign in.' },
+  { title: 'Open DawaiTime', text: 'Open DawaiTime.apk, tap Install, then open the app and sign in.' },
 ];
 
-function CopyField({ label, value }: { label: string; value: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
-    }
-  };
+function DownloadIcon() {
   return (
-    <div className="copy-field">
-      <span className="copy-label">{label}</span>
-      <code>{value}</code>
-      <button type="button" className="copy-btn" onClick={() => void copy()} aria-label={`Copy ${label.toLowerCase()}`}>
-        {copied ? 'Copied' : 'Copy'}
-      </button>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function scrollToSection(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function DownloadArea({ apple, hasVideo }: { apple: boolean; hasVideo: boolean }) {
+  if (apple) {
+    return (
+      <div className="download">
+        <button
+          type="button"
+          className="btn download-btn"
+          onClick={() => scrollToSection(hasVideo ? 'demo' : 'about')}
+        >
+          {hasVideo
+            ? 'DawaiTime is Android-only for now. Watch the 2-minute demo below'
+            : 'DawaiTime is Android-only for now. See how it works below'}
+        </button>
+      </div>
+    );
+  }
+  if (!site.apkUrl) {
+    return (
+      <div className="download">
+        <button type="button" className="btn download-btn" disabled>
+          Download link coming soon
+        </button>
+        <p className="download-meta">Android 8+ · about 64 MB</p>
+      </div>
+    );
+  }
+  return (
+    <div className="download">
+      <a className="btn download-btn" href={site.apkUrl} download="DawaiTime.apk">
+        <DownloadIcon />
+        Download for Android
+      </a>
+      <p className="download-meta">Android 8+ · about 64 MB · allow &lsquo;Install unknown apps&rsquo; when asked</p>
+      {site.apkMirrorUrl ? (
+        <a className="text-link small" href={site.apkMirrorUrl} download="DawaiTime.apk">
+          Mirror download
+        </a>
+      ) : null}
     </div>
   );
 }
 
 export default function Home() {
   const video = videoEmbed(site.demoVideoUrl);
+  const [apple] = useState(isAppleMobile);
+  const showQr = Boolean(site.apkUrl) && !apple;
 
   return (
     <div className="landing">
       <header className="landing-nav">
         <div className="landing-brand">
           <img src="/favicon.svg" alt="" width={32} height={32} />
-          <strong>DawaiYaad</strong>
+          <strong>DawaiTime</strong>
         </div>
         <Link className="text-link small" to="/admin">
           Admin panel
         </Link>
       </header>
 
-      <section className="hero">
+      <section className="hero" aria-labelledby="hero-title">
         <div className="hero-text">
-          <h1>DawaiYaad</h1>
-          <p className="hero-lead">
-            Turn a handwritten prescription into a pharmacist-verified medicine schedule with Urdu
-            alarms.
-          </p>
-          {site.apkUrl ? (
-            <div className="hero-actions">
-              <a className="btn primary big" href={site.apkUrl}>
-                Download for Android
-              </a>
-              {site.apkMirrorUrl ? (
-                <a className="text-link small" href={site.apkMirrorUrl}>
-                  Download not working? Try the mirror link
-                </a>
-              ) : null}
-            </div>
-          ) : (
-            <p className="muted small">The Android download will be available here soon.</p>
-          )}
+          <h1 id="hero-title">
+            DawaiTime{' '}
+            <span className="hero-urdu" lang="ur">
+              دوائی ٹائم
+            </span>
+          </h1>
+          <p className="hero-lead">Your prescription, read by AI and checked by a real pharmacist.</p>
+          <DownloadArea apple={apple} hasVideo={video !== null} />
         </div>
-        {site.apkUrl ? (
-          <div className="hero-qr" aria-label="QR code for the Android download">
-            <QRCodeSVG value={site.apkUrl} size={176} fgColor="#15201B" bgColor="#FFFFFF" marginSize={2} />
-            <span className="muted small">Scan with your phone camera</span>
-          </div>
+        {showQr ? (
+          <figure className="hero-qr">
+            <QRCodeSVG
+              value={site.apkUrl}
+              size={184}
+              fgColor="#15201B"
+              bgColor="#FFFFFF"
+              marginSize={2}
+              title="QR code for the Android download"
+            />
+            <figcaption>Scan with your Android phone</figcaption>
+          </figure>
         ) : null}
       </section>
 
+      <section className="landing-section about" id="about">
+        <h2>What is DawaiTime</h2>
+        <p>
+          Patients photograph a handwritten prescription and AI reads every medicine, dose and
+          duration. A licensed pharmacist nearby checks it against the photo and replies with stock and
+          price. The patient reserves, picks up with a single-use code, and Urdu voice alarms remind
+          them of every dose. Caregivers can manage their parents&apos; medicines from their own phone.
+        </p>
+      </section>
+
       {video ? (
-        <section className="landing-section">
-          <h2>See it in two minutes</h2>
+        <section className="landing-section" id="demo">
+          <h2>See it in 2 minutes</h2>
           <div className="video">
             {video.kind === 'iframe' ? (
               <iframe
                 src={video.src}
-                title="DawaiYaad demo video"
+                title="DawaiTime demo video"
                 allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                 allowFullScreen
               />
@@ -130,7 +183,21 @@ export default function Home() {
         </ol>
       </section>
 
-      {site.apkUrl ? (
+      <section className="landing-section">
+        <div className="pharmacy-block">
+          <div>
+            <h2>For pharmacies</h2>
+            <p className="muted">Sign up in the same app, upload your licence, and start receiving prescriptions once approved.</p>
+          </div>
+          <ul className="checks">
+            {FOR_PHARMACIES.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {site.apkUrl && !apple ? (
         <section className="landing-section">
           <h2>Install in 3 steps</h2>
           <ol className="steps three">
@@ -149,7 +216,7 @@ export default function Home() {
         <h2>Try it</h2>
         <p className="muted">
           No prescription handy? Open the app, tap Scan and point the camera at one of these. You can
-          scan them straight off your screen.
+          scan these straight off your screen.
         </p>
         <div className="samples">
           {site.samples.map((sample) => (
@@ -161,34 +228,42 @@ export default function Home() {
         </div>
       </section>
 
-      {site.logins.length > 0 ? (
+      {site.appLogins.length > 0 ? (
         <section className="landing-section">
           <h2>Demo logins</h2>
           <p className="muted">
-            The demo pharmacy replies automatically about 15 seconds after you send a prescription, so
-            you can try the whole flow alone.
+            Demo pharmacies reply about 15 seconds after you send a prescription, so you can try the
+            whole flow alone.
           </p>
           <div className="logins">
-            {site.logins.map((login) => (
-              <div key={login.role} className="card login">
-                <h3>{login.role}</h3>
-                <p className="muted small">{login.description}</p>
-                <CopyField label="Email" value={login.email} />
-                <CopyField label="Password" value={login.password} />
-              </div>
+            {site.appLogins.map((login) => (
+              <CredentialsCard key={login.role} login={login} />
             ))}
           </div>
-          <Link className="btn secondary" to="/admin">
-            Open admin panel
-          </Link>
         </section>
       ) : null}
 
+      <section className="landing-section">
+        <h2>Admin panel</h2>
+        <div className={site.adminLogin ? 'admin-block' : 'admin-block single'}>
+          <div className="admin-intro">
+            <p className="muted">
+              Admins review pharmacy licences and documents before a pharmacy can receive
+              prescriptions.
+            </p>
+            <Link className="btn primary admin-btn" to="/admin">
+              Open admin panel
+            </Link>
+          </div>
+          {site.adminLogin ? <CredentialsCard login={site.adminLogin} /> : null}
+        </div>
+      </section>
+
       <footer className="landing-footer">
-        <span>DawaiYaad · Prescriptions you can trust, doses you won&apos;t miss.</span>
-        <Link className="text-link small" to="/admin">
-          Admin
-        </Link>
+        <span>
+          {site.hackathonName ? `Built for ${site.hackathonName} 2026` : 'Built in 2026'} · Track 2:
+          Healthcare
+        </span>
       </footer>
     </div>
   );

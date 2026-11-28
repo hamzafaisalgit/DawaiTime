@@ -7,6 +7,7 @@ import { AppHeader, Badge, Button, Card, EmptyState, Icon, Screen, Text } from '
 import { PrescriptionMenu } from '@/components/PrescriptionActions';
 import { availableLines, ReplyCard } from '@/components/ReplyCard';
 import { useNow } from '@/hooks/useNow';
+import { useT } from '@/i18n';
 import { errorMessage } from '@/lib/errors';
 import { formatCountdown, formatKm } from '@/lib/format';
 import { fetchPrescription } from '@/services/prescriptions';
@@ -18,6 +19,7 @@ function WaitingCard({ reply, now }: { reply: ReplyRow; now: number }) {
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
   const theme = useRoleTheme();
+  const t = useT();
   const remaining = new Date(reply.expires_at).getTime() - now;
   const expired = remaining <= 0;
   const distance = reply.pharmacy?.is_demo ? null : formatKm(reply.distance_km);
@@ -27,18 +29,18 @@ function WaitingCard({ reply, now }: { reply: ReplyRow; now: number }) {
       <View style={styles.row}>
         <View style={styles.flex}>
           <Text variant="bodyStrong" numberOfLines={1}>
-            {reply.pharmacy?.name ?? 'Pharmacy'}
+            {reply.pharmacy?.name ?? t('replies.pharmacy')}
           </Text>
           <Text variant="caption" color={shared.textSecondary}>
             {distance ? `${distance} · ` : ''}
-            {expired ? 'No reply in time' : `Checking · ${formatCountdown(remaining)} left`}
+            {expired ? t('replies.noReplyInTime') : t('replies.checking', { time: formatCountdown(remaining) })}
           </Text>
-          {reply.pharmacy?.is_demo ? <Badge label="Demo · replies automatically" tone="info" /> : null}
+          {reply.pharmacy?.is_demo ? <Badge label={t('choose.demo')} tone="info" /> : null}
         </View>
         {expired ? (
-          <Badge label="No reply" tone="neutral" />
+          <Badge label={t('replies.noReply')} tone="neutral" />
         ) : (
-          <ActivityIndicator color={theme.accent} accessibilityLabel="Still checking" />
+          <ActivityIndicator color={theme.accent} accessibilityLabel={t('replies.stillChecking')} />
         )}
       </View>
     </Card>
@@ -48,13 +50,14 @@ function WaitingCard({ reply, now }: { reply: ReplyRow; now: number }) {
 function UnreadableCard({ reply }: { reply: ReplyRow }) {
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
+  const t = useT();
   return (
     <Card style={styles.unreadable}>
       <View style={styles.row}>
         <Text variant="bodyStrong" style={styles.flex} numberOfLines={1}>
-          {reply.pharmacy?.name ?? 'Pharmacy'}
+          {reply.pharmacy?.name ?? t('replies.pharmacy')}
         </Text>
-        <Badge label="Could not read" tone="danger" />
+        <Badge label={t('replies.couldNotRead')} tone="danger" />
       </View>
       {reply.quote?.note ? <Text color={shared.textSecondary}>&ldquo;{reply.quote.note}&rdquo;</Text> : null}
     </Card>
@@ -65,6 +68,7 @@ export default function RepliesScreen() {
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const t = useT();
   const queryClient = useQueryClient();
   const profile = useAuthStore((s) => s.profile);
   const now = useNow(1000);
@@ -109,14 +113,18 @@ export default function RepliesScreen() {
       void queryClient.invalidateQueries({ queryKey: ['prescription', id] });
       router.replace({ pathname: '/reserved', params: { id } });
     } catch (error) {
-      Alert.alert('Could not reserve', errorMessage(error));
+      Alert.alert(t('replies.reserveFailed'), errorMessage(error));
     } finally {
       setReserving(false);
     }
   };
 
   const title =
-    rows.length === 1 ? 'Sent to 1 pharmacy' : rows.length > 0 ? `Sent to ${rows.length} pharmacies` : 'Pharmacy replies';
+    rows.length === 1
+      ? t('replies.sentOne')
+      : rows.length > 0
+        ? t('replies.sentMany', { count: rows.length })
+        : t('replies.title');
 
   return (
     <Screen
@@ -129,21 +137,21 @@ export default function RepliesScreen() {
       }
       footer={
         alreadyReserved ? (
-          <Button label="View my reservation" onPress={() => router.replace({ pathname: '/reserved', params: { id } })} />
+          <Button label={t('replies.viewReservation')} onPress={() => router.replace({ pathname: '/reserved', params: { id } })} />
         ) : selected ? (
           <>
             <Button
-              label={`Reserve at ${selected.pharmacy?.name ?? 'pharmacy'}`}
+              label={t('replies.reserveAt', { name: selected.pharmacy?.name ?? t('replies.pharmacy') })}
               icon="shopping-bag"
               onPress={() => void reserve()}
               loading={reserving}
             />
             <Text variant="caption" color={shared.textSecondary} align="center">
-              Held for 4 hours. Pay at the counter.
+              {t('replies.held')}
             </Text>
           </>
         ) : (
-          <Button label="Back to home" variant="secondary" onPress={() => router.replace('/home')} />
+          <Button label={t('replies.backHome')} variant="secondary" onPress={() => router.replace('/home')} />
         )
       }
     >
@@ -152,9 +160,9 @@ export default function RepliesScreen() {
       ) : replies.isError ? (
         <EmptyState
           icon="wifi-off"
-          title="Could not load replies"
+          title={t('replies.loadFailed')}
           message={errorMessage(replies.error)}
-          actionLabel="Try again"
+          actionLabel={t('common.tryAgain')}
           onAction={() => void replies.refetch()}
         />
       ) : (
@@ -165,10 +173,10 @@ export default function RepliesScreen() {
                 <Icon name="shield" size={22} color={shared.successText} />
                 <View style={styles.flex}>
                   <Text variant="bodyStrong" color={shared.successText}>
-                    Verified by a licensed pharmacist
+                    {t('replies.verified')}
                   </Text>
                   <Text variant="caption" color={shared.successText}>
-                    Compare the replies below and reserve at one pharmacy.
+                    {t('replies.compare')}
                   </Text>
                 </View>
               </View>
@@ -176,8 +184,7 @@ export default function RepliesScreen() {
           ) : (
             <Card>
               <Text variant="caption" color={shared.textSecondary}>
-                A licensed pharmacist compares your photo with the medicine list. Replies usually
-                arrive within 15 minutes, and this screen updates by itself.
+                {t('replies.waitingInfo')}
               </Text>
             </Card>
           )}

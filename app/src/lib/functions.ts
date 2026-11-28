@@ -1,5 +1,7 @@
 import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 
+import { localizeMessage, translate } from '@/i18n/translate';
+
 import { supabase } from './supabase';
 
 export class FunctionCallError extends Error {
@@ -16,7 +18,7 @@ export async function callFunction<T>(name: string, body: object, timeoutMs = 30
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(
-      () => reject(new FunctionCallError('timeout', 'This is taking too long. Please try again.')),
+      () => reject(new FunctionCallError('timeout', translate('errors.tooLong'))),
       timeoutMs,
     );
   });
@@ -35,13 +37,13 @@ export async function callFunction<T>(name: string, body: object, timeoutMs = 30
       } | null;
       throw new FunctionCallError(
         payload?.code ?? 'server_error',
-        payload?.error ?? 'Something went wrong. Please try again.',
+        payload?.error ? localizeMessage(payload.error) : translate('errors.generic'),
       );
     }
     if (error instanceof FunctionsFetchError) {
-      throw new FunctionCallError('network', 'No internet connection. Check your connection and try again.');
+      throw new FunctionCallError('network', translate('errors.offline'));
     }
-    throw new FunctionCallError('server_error', 'Something went wrong. Please try again.');
+    throw new FunctionCallError('server_error', translate('errors.generic'));
   } finally {
     clearTimeout(timer);
   }

@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { CARE_RECIPIENTS_KEY, useCareRecipients } from '@/hooks/useCareRecipients';
+import { useT } from '@/i18n';
+import { relationLabel } from '@/i18n/labels';
 import { errorMessage } from '@/lib/errors';
 import { rescheduleAll } from '@/services/alarms';
 import {
@@ -22,6 +24,7 @@ import { Text } from './Text';
 
 export function CarePeopleCard() {
   const colors = useColors();
+  const t = useT();
   const queryClient = useQueryClient();
   const profileId = useAuthStore((s) => s.profile?.id);
   const { recipients } = useCareRecipients();
@@ -38,7 +41,7 @@ export function CarePeopleCard() {
 
   const save = async (name: string, relation: string) => {
     if (editing === 'new') {
-      if (!profileId) throw new Error('Please sign in again.');
+      if (!profileId) throw new Error(t('errors.signInAgain'));
       await addCareRecipient(profileId, name, relation);
     } else if (editing) {
       await updateCareRecipient(editing.id, name, relation);
@@ -48,17 +51,17 @@ export function CarePeopleCard() {
 
   const confirmRemove = (person: CareRecipient) => {
     Alert.alert(
-      `Remove ${person.name}?`,
-      `${person.name}'s prescriptions and alarms stay in your list, just without a name on them.`,
+      t('carePeople.removeTitle', { name: person.name }),
+      t('carePeople.removeBody', { name: person.name }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Remove',
+          text: t('common.remove'),
           style: 'destructive',
           onPress: () => {
             removeCareRecipient(person.id)
               .then(refresh)
-              .catch((error: unknown) => Alert.alert('Could not remove', errorMessage(error)));
+              .catch((error: unknown) => Alert.alert(t('carePeople.removeFailed'), errorMessage(error)));
           },
         },
       ],
@@ -67,10 +70,10 @@ export function CarePeopleCard() {
 
   return (
     <Card>
-      <Text variant="heading">People I care for</Text>
+      <Text variant="heading">{t('carePeople.title')}</Text>
       {recipients.length === 0 ? (
         <Text variant="caption" color={colors.textSecondary}>
-          No one added yet.
+          {t('carePeople.none')}
         </Text>
       ) : null}
       {recipients.map((person) => (
@@ -79,32 +82,32 @@ export function CarePeopleCard() {
             <Text variant="bodyStrong">{person.name}</Text>
             {person.relation ? (
               <Text variant="caption" color={colors.textSecondary}>
-                {person.relation}
+                {relationLabel(person.relation, t)}
               </Text>
             ) : null}
           </View>
           <IconButton
             icon="edit-2"
-            accessibilityLabel={`Rename ${person.name}`}
+            accessibilityLabel={t('carePeople.rename', { name: person.name })}
             onPress={() => setEditing(person)}
             size={20}
           />
           <IconButton
             icon="trash-2"
-            accessibilityLabel={`Remove ${person.name}`}
+            accessibilityLabel={t('carePeople.removeA11y', { name: person.name })}
             onPress={() => confirmRemove(person)}
             color={colors.danger}
             size={20}
           />
         </View>
       ))}
-      <Button label="Add a person" icon="user-plus" variant="secondary" onPress={() => setEditing('new')} />
+      <Button label={t('care.addPerson')} icon="user-plus" variant="secondary" onPress={() => setEditing('new')} />
       <PersonFormModal
         visible={editing !== null}
-        title={editing === 'new' ? 'Add a person' : 'Edit person'}
+        title={editing === 'new' ? t('care.addPerson') : t('carePeople.edit')}
         initialName={editing && editing !== 'new' ? editing.name : ''}
         initialRelation={editing && editing !== 'new' ? editing.relation : ''}
-        submitLabel={editing === 'new' ? 'Add' : 'Save'}
+        submitLabel={editing === 'new' ? t('common.add') : t('common.save')}
         onClose={() => setEditing(null)}
         onSubmit={save}
       />

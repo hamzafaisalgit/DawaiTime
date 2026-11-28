@@ -262,7 +262,7 @@ export default function PharmacyRegisterScreen() {
         <Text variant="heading">Documents</Text>
         <Text variant="caption" color={shared.textSecondary}>
           {pharmacy
-            ? 'Clear photos of each document. Only DawaiYaad admins can see them.'
+            ? 'Clear photos of each document. Only DawaiTime admins can see them.'
             : 'Save your shop details first, then upload documents.'}
         </Text>
         {DOCUMENT_TYPES.map(({ type, label }) => (

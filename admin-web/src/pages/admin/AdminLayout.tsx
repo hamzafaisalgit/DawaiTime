@@ -17,7 +17,7 @@ export default function AdminLayout() {
             D
           </div>
           <div>
-            <strong>DawaiYaad</strong>
+            <strong>DawaiTime</strong>
             <span>Admin</span>
           </div>
         </div>

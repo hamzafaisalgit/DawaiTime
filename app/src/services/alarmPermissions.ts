@@ -4,6 +4,8 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { Linking, Platform } from 'react-native';
 
+import { translate } from '@/i18n/translate';
+
 export type PermissionKey =
   | 'notifications'
   | 'exactAlarms'
@@ -72,15 +74,15 @@ export async function checkAlarmPermissions(): Promise<PermissionItem[]> {
   const items: PermissionItem[] = [
     {
       key: 'notifications',
-      title: 'Notifications',
-      reason: 'Alarms and pharmacy replies arrive as notifications.',
+      title: translate('perm.notifications'),
+      reason: translate('perm.notificationsWhy'),
       status: settings.authorizationStatus === AuthorizationStatus.AUTHORIZED ? 'ok' : 'fix',
       required: true,
     },
     {
       key: 'exactAlarms',
-      title: 'Alarms & reminders',
-      reason: 'Lets Android ring the alarm at the exact dose time, even with the app closed.',
+      title: translate('perm.exact'),
+      reason: translate('perm.exactWhy'),
       status:
         settings.android.alarm === AndroidNotificationSetting.DISABLED
           ? 'fix'
@@ -91,8 +93,8 @@ export async function checkAlarmPermissions(): Promise<PermissionItem[]> {
     },
     {
       key: 'battery',
-      title: 'Battery saver off for DawaiYaad',
-      reason: 'Some phones stop alarms to save battery. Choose "Don\'t optimise" or "Unrestricted".',
+      title: translate('perm.battery'),
+      reason: translate('perm.batteryWhy'),
       status: batteryOptimised ? 'fix' : 'ok',
       required: false,
     },
@@ -102,8 +104,8 @@ export async function checkAlarmPermissions(): Promise<PermissionItem[]> {
   if (power?.activity) {
     items.push({
       key: 'oemPower',
-      title: `${power.manufacturer ?? 'Phone'} power settings`,
-      reason: 'Allow Autostart / No restrictions so alarms ring when the app is closed.',
+      title: translate('perm.power', { maker: power.manufacturer ?? translate('perm.phone') }),
+      reason: translate('perm.powerWhy'),
       status: (await visited('oemPower')) ? 'ok' : 'check',
       required: false,
     });
@@ -111,10 +113,8 @@ export async function checkAlarmPermissions(): Promise<PermissionItem[]> {
 
   items.push({
     key: 'fullScreen',
-    title: 'Full screen alarms',
-    reason: android14
-      ? 'Shows the alarm over the lock screen, like a clock alarm. Turn on "Allow full screen notifications" for DawaiYaad.'
-      : 'Shows the alarm over the lock screen. Already allowed on this Android version.',
+    title: translate('perm.fullScreen'),
+    reason: android14 ? translate('perm.fullScreenWhy14') : translate('perm.fullScreenWhyOld'),
     status: android14 ? ((await visited('fullScreen')) ? 'ok' : 'check') : 'unsupported',
     required: false,
   });
@@ -122,9 +122,8 @@ export async function checkAlarmPermissions(): Promise<PermissionItem[]> {
   if (xiaomi) {
     items.push({
       key: 'xiaomi',
-      title: 'Xiaomi, Redmi and POCO phones',
-      reason:
-        'In Other permissions, turn on "Show on Lock screen" and "Display pop-up windows while running in the background", or the alarm stays hidden behind the lock screen.',
+      title: translate('perm.xiaomi'),
+      reason: translate('perm.xiaomiWhy'),
       status: (await visited('xiaomi')) ? 'ok' : 'check',
       required: false,
     });
@@ -174,7 +173,7 @@ export async function fixPermission(key: PermissionKey): Promise<void> {
       return;
     case 'fullScreen':
       // Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT. React Native can't attach the
-      // "package:" data, so Android opens the full-screen list; DawaiYaad is in it.
+      // "package:" data, so Android opens the full-screen list; the app is in it.
       await sendIntentOrAppSettings('android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT', [
         { key: 'android.provider.extra.APP_PACKAGE', value: packageName },
       ]);

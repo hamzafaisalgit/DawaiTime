@@ -2,30 +2,42 @@ function read(value: string | undefined): string {
   return (value ?? '').trim();
 }
 
+export interface DemoLogin {
+  role: string;
+  description: string;
+  email: string;
+  password: string;
+}
+
+function login(role: string, description: string, email: string, password: string): DemoLogin | null {
+  return email && password ? { role, description, email, password } : null;
+}
+
 export const site = {
   apkUrl: read(import.meta.env.VITE_APK_URL),
   apkMirrorUrl: read(import.meta.env.VITE_APK_MIRROR_URL),
   demoVideoUrl: read(import.meta.env.VITE_DEMO_VIDEO_URL),
-  logins: [
-    {
-      role: 'Patient',
-      description: 'Scan, compare replies, reserve and set alarms.',
-      email: read(import.meta.env.VITE_DEMO_PATIENT_EMAIL),
-      password: read(import.meta.env.VITE_DEMO_PATIENT_PASSWORD),
-    },
-    {
-      role: 'Pharmacist',
-      description: 'Verify prescriptions and hand over orders.',
-      email: read(import.meta.env.VITE_DEMO_PHARMACY_EMAIL),
-      password: read(import.meta.env.VITE_DEMO_PHARMACY_PASSWORD),
-    },
-    {
-      role: 'Admin',
-      description: 'Approve pharmacies on this website.',
-      email: read(import.meta.env.VITE_DEMO_ADMIN_EMAIL),
-      password: read(import.meta.env.VITE_DEMO_ADMIN_PASSWORD),
-    },
-  ].filter((login) => login.email && login.password),
+  hackathonName: read(import.meta.env.VITE_HACKATHON_NAME),
+  appLogins: [
+    login(
+      'Patient',
+      'Scan, compare pharmacy replies, reserve, pick up and set alarms.',
+      read(import.meta.env.VITE_DEMO_PATIENT_EMAIL),
+      read(import.meta.env.VITE_DEMO_PATIENT_PASSWORD),
+    ),
+    login(
+      'Pharmacist',
+      'Verify prescriptions, reply with stock and price, hand over orders.',
+      read(import.meta.env.VITE_DEMO_PHARMACY_EMAIL),
+      read(import.meta.env.VITE_DEMO_PHARMACY_PASSWORD),
+    ),
+  ].filter((entry): entry is DemoLogin => entry !== null),
+  adminLogin: login(
+    'Admin',
+    'Demo account for judges',
+    read(import.meta.env.VITE_DEMO_ADMIN_EMAIL),
+    read(import.meta.env.VITE_DEMO_ADMIN_PASSWORD),
+  ),
   samples: [
     { src: '/samples/prescription-1.svg', label: 'Antibiotic course with meal timings' },
     { src: '/samples/prescription-2.svg', label: "Child's prescription with an SOS medicine" },
@@ -51,4 +63,11 @@ export function videoEmbed(url: string): { kind: 'iframe' | 'video'; src: string
   } catch {
     return null;
   }
+}
+
+// iPhone and iPad (iPadOS reports itself as a Mac, so touch support tells them apart).
+export function isAppleMobile(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  return /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
 }

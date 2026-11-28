@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 
+import { useT } from '@/i18n';
+import { relationLabel } from '@/i18n/labels';
 import { errorMessage } from '@/lib/errors';
 import { RELATIONS } from '@/services/careRecipients';
 import { radii, spacing, useThemedStyles, type RoleTheme } from '@/theme';
@@ -29,11 +31,12 @@ function PersonForm({
   title,
   initialName = '',
   initialRelation = '',
-  submitLabel = 'Save',
+  submitLabel,
   onClose,
   onSubmit,
 }: PersonFormModalProps) {
   const styles = useThemedStyles(makeStyles);
+  const t = useT();
   const [name, setName] = useState(initialName);
   const [relation, setRelation] = useState(initialRelation);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +44,7 @@ function PersonForm({
 
   const save = async () => {
     if (!name.trim()) {
-      setError('Enter a name, for example "Abu" or "Ami".');
+      setError(t('person.nameRequired'));
       return;
     }
     setError(null);
@@ -59,11 +62,11 @@ function PersonForm({
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('common.close')} />
         <View style={styles.card}>
           <Text variant="heading">{title}</Text>
           <TextField
-            label="Name"
+            label={t('person.name')}
             value={name}
             onChangeText={setName}
             error={error}
@@ -73,22 +76,22 @@ function PersonForm({
             autoFocus
           />
           <Text variant="label" style={styles.label}>
-            Relation
+            {t('person.relation')}
           </Text>
           <View style={styles.chips}>
             {RELATIONS.map((option) => (
               <Chip
                 key={option}
-                label={option}
+                label={relationLabel(option, t)}
                 selected={relation === option}
                 onPress={() => setRelation(relation === option ? '' : option)}
               />
             ))}
           </View>
           <View style={styles.buttons}>
-            <Button label="Cancel" variant="ghost" fullWidth={false} onPress={onClose} style={styles.flex} />
+            <Button label={t('common.cancel')} variant="ghost" fullWidth={false} onPress={onClose} style={styles.flex} />
             <Button
-              label={submitLabel}
+              label={submitLabel ?? t('common.save')}
               fullWidth={false}
               onPress={() => void save()}
               loading={saving}

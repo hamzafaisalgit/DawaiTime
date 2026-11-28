@@ -50,7 +50,7 @@ begin
 
   update public.profiles
   set role = 'admin',
-      full_name = coalesce(nullif(full_name, ''), 'DawaiYaad Admin')
+      full_name = coalesce(nullif(full_name, ''), 'DawaiTime Admin')
   where id = admin_id;
 
   -- owner_id is unique: release any other pharmacy this account registered while testing.

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
+import { useT } from '@/i18n';
 import { radii, useThemedStyles, type RoleTheme } from '@/theme';
 
 export interface MapPin {
@@ -96,6 +97,7 @@ function buildHtml(accent: string): string {
 export function PharmacyMap({ user, pins, accent, onTogglePin, height = 220 }: PharmacyMapProps) {
   // The package types default the extra-props parameter to `undefined`, which collapses to never.
   const styles = useThemedStyles(makeStyles);
+  const t = useT();
   const webview = useRef<WebView<object>>(null);
   const [ready, setReady] = useState(false);
   const [html] = useState(() => buildHtml(accent));
@@ -117,7 +119,7 @@ export function PharmacyMap({ user, pins, accent, onTogglePin, height = 220 }: P
   };
 
   return (
-    <View style={[styles.wrap, { height }]} accessibilityLabel="Map of nearby pharmacies">
+    <View style={[styles.wrap, { height }]} accessibilityLabel={t('choose.map')}>
       <WebView<object>
         ref={webview}
         source={{ html }}

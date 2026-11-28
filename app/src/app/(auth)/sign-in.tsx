@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { AppHeader, Button, Screen, Text, TextField } from '@/components';
+import { useT } from '@/i18n';
 import { authErrorMessage } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { useColors, useRoleTheme } from '@/theme';
@@ -11,6 +12,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignInScreen() {
   const shared = useColors();
+  const t = useT();
   const patientAccent = useRoleTheme('patient').accent;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,8 +22,8 @@ export default function SignInScreen() {
   const [loading, setLoading] = useState(false);
 
   const handleSignIn = async () => {
-    const badEmail = EMAIL.test(email.trim()) ? null : 'Please enter a valid email address.';
-    const badPassword = password ? null : 'Please enter your password.';
+    const badEmail = EMAIL.test(email.trim()) ? null : t('auth.badEmail');
+    const badPassword = password ? null : t('auth.noPassword');
     setEmailError(badEmail);
     setPasswordError(badPassword);
     setFormError(null);
@@ -41,19 +43,19 @@ export default function SignInScreen() {
 
   return (
     <Screen
-      header={<AppHeader title="Sign in" subtitle="Welcome back" />}
+      header={<AppHeader title={t('auth.signInTitle')} subtitle={t('auth.welcomeBack')} />}
       footer={
         <>
-          <Button label="Sign in" onPress={handleSignIn} loading={loading} />
+          <Button label={t('auth.signInTitle')} onPress={handleSignIn} loading={loading} />
           <Pressable
             onPress={() => router.replace('/')}
             accessibilityRole="link"
             style={styles.link}
           >
             <Text color={shared.textSecondary}>
-              New to DawaiYaad?{' '}
+              {t('auth.newHere')}{' '}
               <Text variant="bodyStrong" color={patientAccent}>
-                Create an account
+                {t('auth.createAccount')}
               </Text>
             </Text>
           </Pressable>
@@ -61,7 +63,7 @@ export default function SignInScreen() {
       }
     >
       <TextField
-        label="Email"
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         error={emailError}
@@ -71,7 +73,7 @@ export default function SignInScreen() {
         placeholder="you@example.com"
       />
       <TextField
-        label="Password"
+        label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
         error={passwordError}

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useT, type TranslationKey } from '@/i18n';
 import { computeTotal, suggestMedicines, type ItemPatch } from '@/services/prescriptions';
 import { spacing, useColors, useThemedStyles, type RoleTheme } from '@/theme';
 import type { DoseSlot, MealTiming, PrescriptionItem } from '@/types/models';
@@ -21,19 +22,19 @@ export const LOW_CONFIDENCE = 0.7;
 
 const DOSE_OPTIONS = [0, 0.5, 1, 2] as const;
 
-const SLOTS: readonly { slot: DoseSlot; label: string }[] = [
-  { slot: 'morning', label: 'Morning' },
-  { slot: 'noon', label: 'Noon' },
-  { slot: 'night', label: 'Night' },
+const SLOTS: readonly { slot: DoseSlot; label: TranslationKey }[] = [
+  { slot: 'morning', label: 'slot.morning' },
+  { slot: 'noon', label: 'slot.noon' },
+  { slot: 'night', label: 'slot.night' },
 ];
 
-const TIMINGS: readonly { value: MealTiming; label: string }[] = [
-  { value: 'before_meal', label: 'Before meal' },
-  { value: 'after_meal', label: 'After meal' },
-  { value: 'with_meal', label: 'With meal' },
-  { value: 'empty_stomach', label: 'Empty stomach' },
-  { value: 'bedtime', label: 'Bedtime' },
-  { value: 'any', label: 'Any time' },
+const TIMINGS: readonly { value: MealTiming; label: TranslationKey }[] = [
+  { value: 'before_meal', label: 'timing.before_meal' },
+  { value: 'after_meal', label: 'timing.after_meal' },
+  { value: 'with_meal', label: 'timing.with_meal' },
+  { value: 'empty_stomach', label: 'timing.empty_stomach' },
+  { value: 'bedtime', label: 'med.bedtime' },
+  { value: 'any', label: 'timing.any' },
 ];
 
 function formatDose(value: number): string {
@@ -50,6 +51,7 @@ interface MedicineCardProps {
 export function MedicineCard({ item, index, onChange, onDelete }: MedicineCardProps) {
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
+  const t = useT();
   // Quantity follows the dose and duration until the user types their own number.
   const [qtyEdited, setQtyEdited] = useState(
     () => item.total_qty !== null && item.total_qty !== computeTotal(item),
@@ -79,9 +81,9 @@ export function MedicineCard({ item, index, onChange, onDelete }: MedicineCardPr
   };
 
   const confirmDelete = () => {
-    Alert.alert('Remove medicine?', item.medicine_name || 'This medicine will be removed.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: onDelete },
+    Alert.alert(t('med.removeTitle'), item.medicine_name || t('med.removeBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.remove'), style: 'destructive', onPress: onDelete },
     ]);
   };
 
@@ -89,23 +91,23 @@ export function MedicineCard({ item, index, onChange, onDelete }: MedicineCardPr
     <Card style={unsure ? styles.unsure : undefined}>
       <View style={styles.header}>
         <Text variant="label" color={shared.textSecondary} style={styles.flex}>
-          Medicine {index + 1}
+          {t('med.number', { n: index + 1 })}
         </Text>
-        {unsure ? <Badge label="Not sure, please check" tone="warning" icon="alert-triangle" /> : null}
-        <IconButton icon="trash-2" accessibilityLabel={`Remove medicine ${index + 1}`} onPress={confirmDelete} color={shared.danger} size={20} />
+        {unsure ? <Badge label={t('med.unsure')} tone="warning" icon="alert-triangle" /> : null}
+        <IconButton icon="trash-2" accessibilityLabel={t('med.removeA11y', { n: index + 1 })} onPress={confirmDelete} color={shared.danger} size={20} />
       </View>
 
       <TextField
-        label="Name"
+        label={t('person.name')}
         value={item.medicine_name}
         onChangeText={(text) => onChange({ medicine_name: text })}
-        placeholder="e.g. Augmentin"
+        placeholder={t('med.namePlaceholder')}
         autoCapitalize="words"
       />
       {chips.length > 0 ? (
         <View style={styles.suggestions}>
           <Text variant="caption" color={shared.textSecondary}>
-            Did you mean
+            {t('med.didYouMean')}
           </Text>
           <View style={styles.chipRow}>
             {chips.map((s) => (
@@ -131,7 +133,7 @@ export function MedicineCard({ item, index, onChange, onDelete }: MedicineCardPr
       <View style={styles.row}>
         <View style={styles.flex}>
           <TextField
-            label="Strength"
+            label={t('med.strength')}
             value={item.strength ?? ''}
             onChangeText={(text) => onChange({ strength: text })}
             placeholder="500mg"
@@ -140,7 +142,7 @@ export function MedicineCard({ item, index, onChange, onDelete }: MedicineCardPr
         </View>
         <View style={styles.flex}>
           <TextField
-            label="Form"
+            label={t('med.form')}
             value={item.form ?? ''}
             onChangeText={(text) => onChange(withTotal({ form: text.toLowerCase() }))}
             placeholder="tablet"
@@ -154,7 +156,7 @@ export function MedicineCard({ item, index, onChange, onDelete }: MedicineCardPr
           <Stepper
             key={slot}
             compact
-            label={label}
+            label={t(label)}
             value={item[slot]}
             options={DOSE_OPTIONS}
             format={formatDose}
@@ -164,15 +166,15 @@ export function MedicineCard({ item, index, onChange, onDelete }: MedicineCardPr
       </View>
 
       <Text variant="caption" color={shared.textSecondary}>
-        When to take
+        {t('med.when')}
       </Text>
       <View style={styles.chipRow}>
-        {TIMINGS.map((t) => (
+        {TIMINGS.map((timing) => (
           <Chip
-            key={t.value}
-            label={t.label}
-            selected={item.timing === t.value}
-            onPress={() => onChange({ timing: t.value })}
+            key={timing.value}
+            label={t(timing.label)}
+            selected={item.timing === timing.value}
+            onPress={() => onChange({ timing: timing.value })}
           />
         ))}
       </View>
@@ -180,16 +182,16 @@ export function MedicineCard({ item, index, onChange, onDelete }: MedicineCardPr
       <View style={styles.row}>
         <Stepper
           compact
-          label="Days"
+          label={t('med.days')}
           value={item.duration_days ?? 0}
           min={0}
           max={180}
-          format={(v) => (v === 0 ? 'Not set' : `${v}`)}
+          format={(v) => (v === 0 ? t('med.notSet') : `${v}`)}
           onChange={(value) => onChange(withTotal({ duration_days: value === 0 ? null : value }))}
         />
         <View style={styles.flex}>
           <TextField
-            label="Total quantity"
+            label={t('med.total')}
             value={item.total_qty === null ? '' : String(item.total_qty)}
             onChangeText={(text) => {
               const digits = text.replace(/\D/g, '');
@@ -201,27 +203,27 @@ export function MedicineCard({ item, index, onChange, onDelete }: MedicineCardPr
               );
             }}
             keyboardType="number-pad"
-            placeholder="Auto"
+            placeholder={t('med.auto')}
           />
         </View>
       </View>
 
       <TextField
-        label="Dose note"
+        label={t('med.note')}
         value={item.dose_note ?? ''}
         onChangeText={(text) => onChange({ dose_note: text || null })}
-        placeholder="e.g. 5 ml, half tablet"
+        placeholder={t('med.notePlaceholder')}
       />
       <Toggle
-        label="Only when needed"
-        description="For SOS medicines like pain or fever relief"
+        label={t('med.asNeeded')}
+        description={t('med.asNeededHint')}
         value={item.as_needed}
         onValueChange={(value) => onChange(withTotal({ as_needed: value }))}
       />
 
       {unsure ? (
         <Button
-          label="This looks right"
+          label={t('med.looksRight')}
           icon="check"
           variant="secondary"
           size="sm"

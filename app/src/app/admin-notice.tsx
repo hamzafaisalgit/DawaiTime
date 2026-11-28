@@ -13,7 +13,7 @@ export default function AdminNoticeScreen() {
         <EmptyState
           icon="monitor"
           title="Please use the admin website"
-          message="Admin accounts review pharmacies on the DawaiYaad admin website. The mobile app is for patients, caregivers and pharmacies."
+          message="Admin accounts review pharmacies on the DawaiTime admin website. The mobile app is for patients, caregivers and pharmacies."
         />
       </View>
       <Button label="Sign out" variant="secondary" onPress={() => void signOut()} />

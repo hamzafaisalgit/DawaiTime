@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Platform, StyleSheet, View } from 'react-native';
 
 import { AppHeader, Button, Card, Screen, Text } from '@/components';
+import { translate, useT } from '@/i18n';
 import { ALARM_CHANNEL, isAlarmChannel, rescheduleAll } from '@/services/alarms';
 import { showToast } from '@/stores/bannerStore';
 import { spacing, useColors, useRoleTheme } from '@/theme';
@@ -45,14 +46,21 @@ async function collect(): Promise<Diagnostics> {
   ]);
   return {
     notifications:
-      settings.authorizationStatus === AuthorizationStatus.AUTHORIZED ? 'allowed' : 'NOT allowed',
+      settings.authorizationStatus === AuthorizationStatus.AUTHORIZED
+        ? translate('diag.allowed')
+        : translate('diag.notAllowed'),
     exactAlarms:
       settings.android.alarm === AndroidNotificationSetting.ENABLED
-        ? 'allowed'
+        ? translate('diag.allowed')
         : settings.android.alarm === AndroidNotificationSetting.NOT_SUPPORTED
-          ? 'not needed (Android < 12)'
-          : 'NOT allowed',
-    batteryOptimised: battery === null ? 'unknown' : battery ? 'ON (may stop alarms)' : 'off',
+          ? translate('diag.notNeeded')
+          : translate('diag.notAllowed'),
+    batteryOptimised:
+      battery === null
+        ? translate('diag.unknown')
+        : battery
+          ? translate('diag.batteryOn')
+          : translate('diag.off'),
     power,
     channels: channels.filter((c) => c.id.startsWith('dose-alarms')),
     triggers: [...triggers].sort((a, b) => triggerTime(a) - triggerTime(b)),
@@ -81,13 +89,14 @@ function Row({ label, value }: { label: string; value: string }) {
 export default function AlarmDiagnosticsScreen() {
   const shared = useColors();
   const theme = useRoleTheme();
+  const t = useT();
   const [data, setData] = useState<Diagnostics | null>(null);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(() => {
     collect()
       .then(setData)
-      .catch(() => showToast('Could not read alarm settings', undefined, 'danger'));
+      .catch(() => showToast(translate('diag.readFailed'), undefined, 'danger'));
   }, []);
 
   useEffect(() => {
@@ -102,9 +111,9 @@ export default function AlarmDiagnosticsScreen() {
     setBusy(true);
     try {
       await rescheduleAll();
-      showToast('Alarms rescheduled');
+      showToast(t('diag.rescheduled'));
     } catch (error) {
-      showToast('Could not reschedule', error instanceof Error ? error.message : undefined, 'danger');
+      showToast(t('diag.rescheduleFailed'), error instanceof Error ? error.message : undefined, 'danger');
     } finally {
       setBusy(false);
       refresh();
@@ -113,57 +122,57 @@ export default function AlarmDiagnosticsScreen() {
 
   return (
     <Screen
-      header={<AppHeader title="Alarm diagnostics" subtitle="For checking why an alarm didn't ring" />}
-      footer={<Button label="Reschedule now" icon="refresh-cw" onPress={() => void reschedule()} loading={busy} />}
+      header={<AppHeader title={t('diag.title')} subtitle={t('diag.subtitle')} />}
+      footer={<Button label={t('diag.reschedule')} icon="refresh-cw" onPress={() => void reschedule()} loading={busy} />}
     >
       {!data ? <ActivityIndicator color={theme.accent} style={styles.loading} /> : null}
       {data ? (
         <>
           <Card>
-            <Text variant="heading">Permissions</Text>
-            <Row label="Notifications" value={data.notifications} />
-            <Row label="Exact alarms" value={data.exactAlarms} />
-            <Row label="Battery optimisation" value={data.batteryOptimised} />
-            <Row label="Android version" value={String(Platform.Version)} />
+            <Text variant="heading">{t('diag.permissions')}</Text>
+            <Row label={t('diag.notifications')} value={data.notifications} />
+            <Row label={t('diag.exact')} value={data.exactAlarms} />
+            <Row label={t('diag.battery')} value={data.batteryOptimised} />
+            <Row label={t('diag.android')} value={String(Platform.Version)} />
           </Card>
 
           <Card>
-            <Text variant="heading">Power manager</Text>
-            <Row label="Manufacturer" value={data.power?.manufacturer ?? 'unknown'} />
-            <Row label="Model" value={data.power?.model ?? 'unknown'} />
-            <Row label="Settings screen" value={data.power?.activity ?? 'none reported'} />
+            <Text variant="heading">{t('diag.power')}</Text>
+            <Row label={t('diag.maker')} value={data.power?.manufacturer ?? t('diag.unknown')} />
+            <Row label={t('diag.model')} value={data.power?.model ?? t('diag.unknown')} />
+            <Row label={t('diag.settingsScreen')} value={data.power?.activity ?? t('diag.noneReported')} />
           </Card>
 
           <Card>
-            <Text variant="heading">Alarm channels</Text>
-            <Row label="Expected" value={ALARM_CHANNEL} />
-            <Row label="Clips in build" value={data.clips.length ? data.clips.join(', ') : 'none (default alarm tone)'} />
+            <Text variant="heading">{t('diag.channels')}</Text>
+            <Row label={t('diag.expected')} value={ALARM_CHANNEL} />
+            <Row label={t('diag.clips')} value={data.clips.length ? data.clips.join(', ') : t('diag.noClips')} />
             {data.channels.length === 0 ? (
-              <Text color={shared.danger}>No alarm channel yet. Tap Reschedule now.</Text>
+              <Text color={shared.danger}>{t('diag.noChannel')}</Text>
             ) : null}
             {data.channels.map((channel) => (
               <View key={channel.id} style={styles.block}>
                 <Text variant="bodyStrong">{channel.id}</Text>
-                <Row label="Importance" value={IMPORTANCE[channel.importance ?? -1] ?? String(channel.importance)} />
-                <Row label="Sound" value={channel.sound ?? channel.soundURI ?? 'none'} />
-                <Row label="Blocked" value={channel.blocked ? 'YES' : 'no'} />
-                <Row label="In use" value={isAlarmChannel(channel.id) ? 'yes' : 'old channel'} />
+                <Row label={t('diag.importance')} value={IMPORTANCE[channel.importance ?? -1] ?? String(channel.importance)} />
+                <Row label={t('diag.sound')} value={channel.sound ?? channel.soundURI ?? t('diag.none')} />
+                <Row label={t('diag.blocked')} value={channel.blocked ? t('diag.yes') : t('diag.no')} />
+                <Row label={t('diag.inUse')} value={isAlarmChannel(channel.id) ? t('diag.yesLower') : t('diag.oldChannel')} />
               </View>
             ))}
           </Card>
 
           <Card>
-            <Text variant="heading">Scheduled alarms ({data.triggers.length})</Text>
+            <Text variant="heading">{t('diag.scheduled', { count: data.triggers.length })}</Text>
             {data.triggers.length === 0 ? (
-              <Text color={shared.textSecondary}>Nothing scheduled.</Text>
+              <Text color={shared.textSecondary}>{t('diag.nothing')}</Text>
             ) : null}
-            {data.triggers.map((t) => {
-              const at = triggerTime(t);
+            {data.triggers.map((trigger) => {
+              const at = triggerTime(trigger);
               return (
                 <Row
-                  key={t.notification.id ?? String(at)}
-                  label={t.notification.id ?? '—'}
-                  value={at ? new Date(at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'not a timed trigger'}
+                  key={trigger.notification.id ?? String(at)}
+                  label={trigger.notification.id ?? '—'}
+                  value={at ? new Date(at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : t('diag.notTimed')}
                 />
               );
             })}

@@ -10,19 +10,21 @@ import {
   type PermissionItem,
   type PermissionStatus,
 } from '@/services/alarmPermissions';
+import { useT, type TranslationKey } from '@/i18n';
 import { showToast } from '@/stores/bannerStore';
 import { spacing, useColors, useRoleTheme } from '@/theme';
 
-const STATUS_BADGE: Record<PermissionStatus, { label: string; tone: BadgeTone }> = {
-  ok: { label: 'Ready', tone: 'success' },
-  fix: { label: 'Needs your OK', tone: 'warning' },
-  check: { label: 'Check once', tone: 'info' },
-  unsupported: { label: 'Not needed on this phone', tone: 'neutral' },
+const STATUS_BADGE: Record<PermissionStatus, { label: TranslationKey; tone: BadgeTone }> = {
+  ok: { label: 'setup.ready', tone: 'success' },
+  fix: { label: 'setup.needsOk', tone: 'warning' },
+  check: { label: 'setup.checkOnce', tone: 'info' },
+  unsupported: { label: 'setup.notNeeded', tone: 'neutral' },
 };
 
 export default function AlarmSetupScreen() {
   const shared = useColors();
   const theme = useRoleTheme();
+  const t = useT();
   const [items, setItems] = useState<PermissionItem[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -48,7 +50,7 @@ export default function AlarmSetupScreen() {
     try {
       await fixPermission(item.key);
     } catch {
-      showToast('Could not open settings', 'Open your phone settings and find DawaiYaad.', 'danger');
+      showToast(t('setup.openFailed'), t('setup.openFailedBody'), 'danger');
     }
     refresh();
   };
@@ -63,28 +65,25 @@ export default function AlarmSetupScreen() {
 
   return (
     <Screen
-      header={<AppHeader title="Alarm settings" subtitle="So reminders ring on time, every time" />}
+      header={<AppHeader title={t('setup.title')} subtitle={t('setup.subtitle')} />}
       footer={
         <>
-          <Button label={requiredMissing ? 'Continue anyway' : 'Done'} variant={requiredMissing ? 'secondary' : 'primary'} onPress={() => void finish()} />
+          <Button label={requiredMissing ? t('setup.continueAnyway') : t('common.done')} variant={requiredMissing ? 'secondary' : 'primary'} onPress={() => void finish()} />
           {requiredMissing ? (
             <Text variant="caption" color={shared.warningText} align="center">
-              Without these, alarms may be late or silent.
+              {t('setup.warning')}
             </Text>
           ) : null}
         </>
       }
     >
-      <Text color={shared.textSecondary}>
-        Android needs your permission for a few things before medicine alarms can work like a clock
-        alarm. Tap Fix next to anything that isn&apos;t ready.
-      </Text>
+      <Text color={shared.textSecondary}>{t('setup.intro')}</Text>
 
       {!items && !failed ? <ActivityIndicator color={theme.accent} style={styles.loading} /> : null}
       {failed ? (
         <Card>
-          <Text>We could not check your alarm settings on this phone.</Text>
-          <Button label="Try again" variant="secondary" onPress={refresh} />
+          <Text>{t('setup.checkFailed')}</Text>
+          <Button label={t('common.tryAgain')} variant="secondary" onPress={refresh} />
         </Card>
       ) : null}
 
@@ -100,10 +99,10 @@ export default function AlarmSetupScreen() {
               />
               <View style={styles.flex}>
                 <Text variant="bodyStrong">{item.title}</Text>
-                <Badge label={badge.label} tone={badge.tone} />
+                <Badge label={t(badge.label)} tone={badge.tone} />
               </View>
               {item.status === 'fix' || item.status === 'check' ? (
-                <Button label="Fix" size="sm" fullWidth={false} onPress={() => void fix(item)} />
+                <Button label={t('setup.fix')} size="sm" fullWidth={false} onPress={() => void fix(item)} />
               ) : null}
             </View>
             <Text variant="caption" color={shared.textSecondary}>

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useT } from '@/i18n';
 import { useBannerStore, type BannerTone } from '@/stores/bannerStore';
 import { radii, spacing, useRoleTheme, type RoleTheme } from '@/theme';
 
@@ -21,6 +22,7 @@ export function InAppBanner() {
   const dismiss = useBannerStore((s) => s.dismiss);
   const insets = useSafeAreaInsets();
   const theme = useRoleTheme('pharmacy');
+  const t = useT();
   if (!banner) return null;
   const tone = tones(theme)[banner.tone];
 
@@ -29,7 +31,7 @@ export function InAppBanner() {
       <Pressable
         onPress={dismiss}
         accessibilityRole="alert"
-        accessibilityLabel={`${banner.title}. ${banner.body ?? ''} Tap to dismiss.`}
+        accessibilityLabel={`${banner.title}. ${banner.body ?? ''} ${t('banner.dismiss')}`}
         style={[styles.banner, { backgroundColor: tone.bg, shadowColor: theme.colors.shadow }]}
       >
         <Icon name={tone.icon} size={20} color={tone.fg} />

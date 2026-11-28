@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { useT, type Translate, type TranslationKey } from '@/i18n';
 import { formatKm, formatRupees, minutesBetween } from '@/lib/format';
 import type { ReplyRow } from '@/services/requests';
 import { spacing, useColors, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
@@ -10,15 +11,21 @@ import { Card } from './Card';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
-const FIELD_LABEL: Record<CorrectableField, string> = {
-  medicine_name: 'Name',
-  strength: 'Strength',
-  morning: 'Morning',
-  noon: 'Noon',
-  night: 'Night',
-  duration_days: 'Days',
-  total_qty: 'Quantity',
+const FIELD_LABEL: Record<CorrectableField, TranslationKey> = {
+  medicine_name: 'reply.field.medicine_name',
+  strength: 'reply.field.strength',
+  morning: 'reply.field.morning',
+  noon: 'reply.field.noon',
+  night: 'reply.field.night',
+  duration_days: 'reply.field.duration_days',
+  total_qty: 'reply.field.total_qty',
 };
+
+function availabilityLabel(availability: QuoteLine['availability'], t: Translate): string {
+  if (availability === 'in_stock') return t('reply.inStock');
+  if (availability === 'same_salt') return t('reply.sameSaltA11y');
+  return t('reply.out');
+}
 
 export function availableLines(lines: QuoteLine[]): QuoteLine[] {
   return lines.filter((l) => l.availability !== 'out');
@@ -27,6 +34,7 @@ export function availableLines(lines: QuoteLine[]): QuoteLine[] {
 function AvailabilityChip({ line, name }: { line: QuoteLine; name: string }) {
   const shared = useColors();
   const styles = useThemedStyles(makeStyles);
+  const t = useT();
   const config =
     line.availability === 'in_stock'
       ? { symbol: '✓', bg: shared.successBg, fg: shared.successText, text: name }
@@ -35,14 +43,14 @@ function AvailabilityChip({ line, name }: { line: QuoteLine; name: string }) {
             symbol: '↺',
             bg: shared.warningBg,
             fg: shared.warningText,
-            text: line.substitute_name ? `${line.substitute_name} (same salt)` : `${name} (same salt)`,
+            text: t('reply.sameSalt', { name: line.substitute_name || name }),
           }
         : { symbol: '✕', bg: shared.dangerBg, fg: shared.danger, text: name };
 
   return (
     <View
       style={[styles.chip, { backgroundColor: config.bg }]}
-      accessibilityLabel={`${config.text}: ${line.availability.replace('_', ' ')}`}
+      accessibilityLabel={`${config.text}: ${availabilityLabel(line.availability, t)}`}
     >
       <Text variant="label" color={config.fg}>
         {config.symbol} {config.text}
@@ -62,15 +70,16 @@ export function ReplyCard({ reply, items, selected, onPress }: ReplyCardProps) {
   const theme = useRoleTheme();
   const styles = useThemedStyles(makeStyles);
   const shared = theme.colors;
+  const t = useT();
   const quote = reply.quote;
   if (!quote) return null;
 
-  const nameOf = (itemId: string) => items.find((i) => i.id === itemId)?.medicine_name ?? 'Medicine';
+  const nameOf = (itemId: string) => items.find((i) => i.id === itemId)?.medicine_name ?? t('reply.medicine');
   const corrections = quote.lines.flatMap((line) =>
     Object.entries(line.corrections ?? {}).map(([field, change]) => ({
       key: `${line.item_id}-${field}`,
       medicine: nameOf(line.item_id),
-      field: FIELD_LABEL[field as CorrectableField] ?? field,
+      field: field in FIELD_LABEL ? t(FIELD_LABEL[field as CorrectableField]) : field,
       from: change?.from ?? '—',
       to: change?.to ?? '—',
     })),
@@ -83,15 +92,15 @@ export function ReplyCard({ reply, items, selected, onPress }: ReplyCardProps) {
     <Card
       onPress={canReserve ? onPress : undefined}
       selected={selected}
-      accessibilityLabel={`${reply.pharmacy?.name ?? 'Pharmacy'}, ${formatRupees(quote.total_price)}`}
+      accessibilityLabel={`${reply.pharmacy?.name ?? t('replies.pharmacy')}, ${formatRupees(quote.total_price)}`}
     >
       <View style={styles.header}>
         <View style={styles.flex}>
           <Text variant="heading" numberOfLines={1}>
-            {reply.pharmacy?.name ?? 'Pharmacy'}
+            {reply.pharmacy?.name ?? t('replies.pharmacy')}
           </Text>
           <Text variant="caption" color={shared.textSecondary}>
-            {[distance, `replied in ${minutes} min`].filter(Boolean).join(' · ')}
+            {[distance, t('reply.repliedIn', { m: minutes })].filter(Boolean).join(' · ')}
           </Text>
         </View>
         {canReserve ? (
@@ -104,7 +113,7 @@ export function ReplyCard({ reply, items, selected, onPress }: ReplyCardProps) {
       </View>
 
       <Badge
-        label={quote.verdict === 'corrected' ? 'Corrected by pharmacist' : 'Verified'}
+        label={quote.verdict === 'corrected' ? t('status.corrected') : t('common.verified')}
         tone="success"
         icon="shield"
       />
@@ -117,7 +126,7 @@ export function ReplyCard({ reply, items, selected, onPress }: ReplyCardProps) {
 
       <View style={styles.totalRow}>
         <Text variant="caption" color={shared.textSecondary}>
-          Total for available items
+          {t('reply.total')}
         </Text>
         <Text variant="heading" color={shared.price}>
           {formatRupees(quote.total_price)}
@@ -131,7 +140,7 @@ export function ReplyCard({ reply, items, selected, onPress }: ReplyCardProps) {
       {corrections.length > 0 ? (
         <View style={styles.corrections}>
           <Text variant="label" color={theme.accent}>
-            Pharmacist corrected
+            {t('reply.corrected')}
           </Text>
           {corrections.map((c) => (
             <Text key={c.key} variant="caption" color={shared.text}>
@@ -143,7 +152,7 @@ export function ReplyCard({ reply, items, selected, onPress }: ReplyCardProps) {
 
       {!canReserve ? (
         <Text variant="caption" color={shared.danger}>
-          None of the medicines are available here.
+          {t('reply.noneAvailable')}
         </Text>
       ) : null}
     </Card>

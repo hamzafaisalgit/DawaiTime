@@ -6,12 +6,15 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { AppHeader, Button, Card, EmptyState, Icon, Screen, Text } from '@/components';
 import { PersonFormModal } from '@/components/PersonFormModal';
 import { CARE_RECIPIENTS_KEY, useCareRecipients } from '@/hooks/useCareRecipients';
+import { useT } from '@/i18n';
+import { relationLabel } from '@/i18n/labels';
 import { addCareRecipient } from '@/services/careRecipients';
 import { useAuthStore } from '@/stores/authStore';
 import { spacing, useRoleTheme } from '@/theme';
 
 export default function CareSetupScreen() {
   const theme = useRoleTheme();
+  const t = useT();
   const queryClient = useQueryClient();
   const profileId = useAuthStore((s) => s.profile?.id);
   const { recipients } = useCareRecipients();
@@ -25,7 +28,7 @@ export default function CareSetupScreen() {
   }, [hasSomeone]);
 
   const add = async (name: string, relation: string) => {
-    if (!profileId) throw new Error('Please sign in again.');
+    if (!profileId) throw new Error(t('errors.signInAgain'));
     await addCareRecipient(profileId, name, relation);
     await queryClient.invalidateQueries({ queryKey: CARE_RECIPIENTS_KEY });
   };
@@ -34,13 +37,10 @@ export default function CareSetupScreen() {
 
   return (
     <Screen
-      header={<AppHeader title="Who do you care for?" back={false} />}
-      footer={<Button label="Continue" onPress={done} disabled={!hasSomeone} />}
+      header={<AppHeader title={t('care.title')} back={false} />}
+      footer={<Button label={t('common.continue')} onPress={done} disabled={!hasSomeone} />}
     >
-      <Text color={theme.colors.textSecondary}>
-        Add the people whose medicines you look after. When you scan a prescription, you choose who
-        it is for, and their alarms say their name.
-      </Text>
+      <Text color={theme.colors.textSecondary}>{t('care.intro')}</Text>
 
       {hasSomeone ? (
         recipients.map((person) => (
@@ -53,7 +53,7 @@ export default function CareSetupScreen() {
                 <Text variant="bodyStrong">{person.name}</Text>
                 {person.relation ? (
                   <Text variant="caption" color={theme.colors.textSecondary}>
-                    {person.relation}
+                    {relationLabel(person.relation, t)}
                   </Text>
                 ) : null}
               </View>
@@ -62,12 +62,12 @@ export default function CareSetupScreen() {
         ))
       ) : (
         <Card>
-          <EmptyState icon="users" title="No one added yet" message='For example "Abu", Father.' />
+          <EmptyState icon="users" title={t('care.noOne')} message={t('care.example')} />
         </Card>
       )}
 
       <Button
-        label={hasSomeone ? 'Add another person' : 'Add a person'}
+        label={hasSomeone ? t('care.addAnother') : t('care.addPerson')}
         icon="user-plus"
         variant={hasSomeone ? 'secondary' : 'primary'}
         onPress={() => setAdding(true)}
@@ -75,8 +75,8 @@ export default function CareSetupScreen() {
 
       <PersonFormModal
         visible={adding}
-        title="Add a person"
-        submitLabel="Add"
+        title={t('care.addPerson')}
+        submitLabel={t('common.add')}
         onClose={() => setAdding(false)}
         onSubmit={add}
       />

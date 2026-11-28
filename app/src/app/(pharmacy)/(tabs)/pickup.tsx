@@ -32,7 +32,7 @@ const PICKUP_ERRORS: Record<string, string> = {
   already_collected: 'This order was already handed over.',
   expired: 'This reservation has expired. Ask the patient to reserve again.',
   cancelled: 'This reservation was cancelled by the patient.',
-  bad_request: 'That is not a valid pickup code. Codes look like DY-1234.',
+  bad_request: 'That is not a valid pickup code. Codes look like DT-1234.',
 };
 
 function pickupError(error: unknown): string {
@@ -40,9 +40,10 @@ function pickupError(error: unknown): string {
   return errorMessage(error);
 }
 
+// Old "DY-" and new "DT-" codes share one set of digits; the server matches either prefix.
 function normaliseCode(input: string): string | null {
   const digits = input.replace(/\D/g, '');
-  return digits.length === 4 ? `DY-${digits}` : null;
+  return digits.length === 4 ? `DT-${digits}` : null;
 }
 
 function OrderDetails({
@@ -182,7 +183,7 @@ export default function PickupScanScreen() {
     if (handling.current) return;
     handling.current = true;
     if (!result.data.startsWith(QR_PREFIX)) {
-      Alert.alert('Not a DawaiYaad code', 'Ask the patient to open their reservation QR code.', [
+      Alert.alert('Not a DawaiTime code', 'Ask the patient to open their reservation QR code.', [
         { text: 'OK', onPress: () => (handling.current = false) },
       ]);
       return;
@@ -193,7 +194,7 @@ export default function PickupScanScreen() {
   const submitCode = () => {
     const normalised = normaliseCode(code);
     if (!normalised) {
-      setCodeError('Enter the 4 digits after DY-, for example DY-1234.');
+      setCodeError('Enter the 4 digits of the code, for example DT-1234.');
       return;
     }
     setCodeError(null);
@@ -285,7 +286,7 @@ export default function PickupScanScreen() {
             value={code}
             onChangeText={setCode}
             error={codeError}
-            placeholder="DY-1234"
+            placeholder="DT-1234"
             autoCapitalize="characters"
             keyboardType="default"
             onSubmitEditing={submitCode}

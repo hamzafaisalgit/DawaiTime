@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { initialAlarmCheck, useAlarmMaintenance, useAlarmRouting } from '@/hooks/useAlarms';
 import { useCareRecipients } from '@/hooks/useCareRecipients';
 import { useRealtime } from '@/hooks/useRealtime';
+import { translate } from '@/i18n/translate';
 import { supabase } from '@/lib/supabase';
 import { isSetupDone } from '@/services/alarmPermissions';
 import { ensureNotifications, notify } from '@/services/notify';
@@ -34,11 +35,11 @@ function usePatientLiveUpdates(patientId: string | undefined) {
           void queryClient.invalidateQueries({ queryKey: ['replies', data.prescription_id] });
           void queryClient.invalidateQueries({ queryKey: ['prescriptions'] });
           const pharmacy = Array.isArray(data.pharmacy) ? data.pharmacy[0] : data.pharmacy;
-          const name = pharmacy?.name ?? 'a pharmacy';
+          const name = pharmacy?.name ?? translate('live.aPharmacy');
           if (quote.verdict === 'unreadable') {
-            await notify(`${name} could not read your prescription`, 'Open DawaiYaad to see their note.');
+            await notify(translate('live.unreadable', { name }), translate('live.unreadableBody'));
           } else {
-            await notify(`Verified by ${name}`, 'A licensed pharmacist checked your prescription.');
+            await notify(translate('live.verified', { name }), translate('live.verifiedBody'));
           }
         })();
       },

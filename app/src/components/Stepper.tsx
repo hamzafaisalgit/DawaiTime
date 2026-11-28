@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { useT } from '@/i18n';
 import { radii, spacing, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 
 import { IconButton } from './IconButton';
@@ -37,6 +38,7 @@ export function Stepper({
 }: StepperProps) {
   const theme = useRoleTheme();
   const styles = useThemedStyles(makeStyles);
+  const t = useT();
   const shared = theme.colors;
   const step1 = (direction: 1 | -1) =>
     options
@@ -53,7 +55,7 @@ export function Stepper({
       <View style={styles.control}>
         <IconButton
           icon="minus"
-          accessibilityLabel={`Decrease ${label}`}
+          accessibilityLabel={t('common.decrease', { label })}
           onPress={() => onChange(lower)}
           color={lower === value ? shared.border : theme.accent}
           size={18}
@@ -63,7 +65,7 @@ export function Stepper({
         </Text>
         <IconButton
           icon="plus"
-          accessibilityLabel={`Increase ${label}`}
+          accessibilityLabel={t('common.increase', { label })}
           onPress={() => onChange(higher)}
           color={higher === value ? shared.border : theme.accent}
           size={18}

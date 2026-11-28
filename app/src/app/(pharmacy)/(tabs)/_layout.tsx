@@ -33,7 +33,7 @@ function usePharmacyLiveUpdates(pharmacyId: string | undefined) {
         patientLabel(requestId)
           .catch(() => 'a patient')
           .then((label) =>
-            notify(`New prescription from ${label}`, 'Open DawaiYaad to verify it and reply.'),
+            notify(`New prescription from ${label}`, 'Open DawaiTime to verify it and reply.'),
           );
       },
     },

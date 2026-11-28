@@ -1,6 +1,6 @@
-# DawaiYaad
+# DawaiTime
 
-DawaiYaad turns a photo of a handwritten prescription into a pharmacist-verified medicine schedule with Urdu voice alarms.
+DawaiTime (دوائی ٹائم) turns a photo of a handwritten prescription into a pharmacist-verified medicine schedule with Urdu voice alarms.
 
 A patient (or a caregiver using the patient's account) photographs a prescription. The medicines are read automatically and the patient checks them. The patient then sends the prescription to up to five approved pharmacies. A pharmacist verifies each line, marks stock and prices, and replies. The patient reserves at one pharmacy and collects with a single-use QR code. The schedule becomes full-screen alarms that play an Urdu voice clip at each dose.
 
@@ -18,7 +18,7 @@ Pharmacies sign up with their license documents and only receive requests once a
 │   ├── assets/audio/   Urdu alarm voice clips (see "Alarm voice clips")
 │   ├── app.config.ts
 │   └── eas.json
-├── admin-web/          React + Vite: download page (/) and admin panel (/admin)
+├── admin-web/          React + Vite: public page (/) and admin panel (/admin)
 ├── supabase/
 │   ├── migrations/     SQL migrations (schema, RLS, storage, realtime, demo pharmacies)
 │   ├── functions/      Edge Functions (Deno)
@@ -49,7 +49,7 @@ Environment files:
 ```bash
 cp .env.example .env                       # SUPABASE_PROJECT_REF
 cp app/.env.example app/.env               # EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY
-cp admin-web/.env.example admin-web/.env   # Supabase values + download page links and demo logins
+cp admin-web/.env.example admin-web/.env   # Supabase values + public page links and demo logins
 ```
  
 Link the CLI to the hosted project (one time):
@@ -68,8 +68,9 @@ npx supabase link --project-ref <your-project-ref>
 | `app/.env` | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Public anon key, safe to ship in the app |
 | `app/eas.json` | `EXPO_PUBLIC_*` | Same values, used by cloud builds |
 | `admin-web/.env` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Same values as the app |
-| `admin-web/.env` | `VITE_APK_URL`, `VITE_APK_MIRROR_URL`, `VITE_DEMO_VIDEO_URL` | Download page; empty values hide that part |
-| `admin-web/.env` | `VITE_DEMO_*_EMAIL`, `VITE_DEMO_*_PASSWORD` | Demo logins shown on the download page |
+| `admin-web/.env` | `VITE_APK_URL`, `VITE_APK_MIRROR_URL`, `VITE_DEMO_VIDEO_URL` | Public page; empty values hide that part (no APK link shows "Download link coming soon") |
+| `admin-web/.env` | `VITE_DEMO_*_EMAIL`, `VITE_DEMO_*_PASSWORD` | Demo logins on the public page; the admin pair also shows on `/admin/login` |
+| `admin-web/.env` | `VITE_HACKATHON_NAME` | Footer line "Built for … 2026 · Track 2: Healthcare" |
 | Edge Function secrets | `GROQ_API_KEY`, `GROQ_MODEL` (optional, defaults to `qwen/qwen3.8-27b`) | Set with `npx supabase secrets set`, never in `app/` or `admin-web/` |
 
 The service role key is only ever available inside Edge Functions (Supabase injects it). Never put it in the app or the admin website.
@@ -93,7 +94,7 @@ update public.profiles set role = 'admin' where id = (select id from auth.users 
 
 1. In Supabase Dashboard > Authentication > Users, add three users (tick "Auto Confirm User"): a demo patient, a demo pharmacist and a demo admin.
 2. Open `supabase/demo/demo-setup.sql`, put the three emails at the top, then paste the whole file into the SQL editor and run it.
-3. Put the same emails and passwords in `admin-web/.env` (`VITE_DEMO_*`) so the download page shows them.
+3. Put the same emails and passwords in `admin-web/.env` (`VITE_DEMO_*`) so the public page shows them.
 
 The script sets the roles, gives the patient a normal routine, and makes the demo pharmacist the owner of "Shifa Care Pharmacy (Demo)" in Lahore. That pharmacy stays a demo pharmacy: it appears in every search and replies "Verified" about 15 seconds after a request, so the whole flow can be tried alone. It is safe to run again.
 
@@ -118,7 +119,7 @@ eas build --profile development --platform android   # install the APK on your p
 npm start                                             # starts Metro for the dev client
 ```
 
-Open the DawaiYaad dev build on the phone and connect to the Metro server (same Wi-Fi, or scan the QR code). After changing `app.config.ts`, `plugins/`, the alarm clips or adding a native library, build a new development APK.
+Open the DawaiTime dev build on the phone and connect to the Metro server (same Wi-Fi, or scan the QR code). After changing `app.config.ts`, `plugins/`, the alarm clips or adding a native library, build a new development APK.
 
 Checks before pushing:
 
@@ -137,6 +138,14 @@ npm test          # schedule parser unit tests
 - Caregivers add the people they look after (Profile > People I care for). Each scan is labelled with one of them, and that person's alarms say "Time to give Abu his medicine".
 - "Stop reminders" in a prescription's ⋯ menu turns its alarm rows off and keeps the prescription and dose history.
 
+### Language
+
+Patients and caregivers can switch between English and اردو on the Welcome screen or in Profile; the choice is saved on the phone and applies at once. Pharmacy screens and the admin website stay in English. English text is in `app/src/i18n/en.ts` and every Urdu string is in `app/src/i18n/ur.ts`; components call `t('key')` from `useT()`. Medicine names, pharmacy names, addresses and pickup codes are never translated. Alarm notifications use the language that was active when they were scheduled; switching language in Profile reschedules them.
+
+### Pickup codes
+
+New reservations get `DT-1234` codes. Older `DY-1234` codes still work: the four digits are unique across both prefixes, and `confirm-pickup` accepts either. The QR payload prefix stays `dawaiyaad:pickup:`.
+
 ### Alarm voice clips
 
 Put MP3 files in `app/assets/audio/` with these names: `alarm_morning.mp3`, `alarm_afternoon.mp3`, `alarm_evening.mp3`, `alarm_night.mp3`, `alarm_generic.mp3`. The config plugin copies them into the Android build. Missing files are skipped: the alarm then uses the phone's default alarm sound. Clips only take effect in a new build.
@@ -154,13 +163,13 @@ cd app
 eas build --profile preview --platform android
 ```
 
-This makes a release APK for 64-bit ARM phones only (almost every Android phone from the last several years), which keeps the download small. Code minification and resource shrinking stay off (see `app.config.ts`). When the build finishes, copy the APK link from the EAS page into `VITE_APK_URL` (and a second host, such as Google Drive, into `VITE_APK_MIRROR_URL`).
+This makes a release APK for 64-bit ARM phones only (almost every Android phone from the last several years), which keeps the download small. Code minification and resource shrinking stay off (see `app.config.ts`). When the build finishes, upload it as `DawaiTime.apk` and put its link in `VITE_APK_URL` (and a second host, such as Google Drive, into `VITE_APK_MIRROR_URL`).
 
-## Admin website and download page
+## Website (public page and admin panel)
 
 ```bash
 cd admin-web
-npm run dev      # http://localhost:5173; download page at /, admin panel at /admin
+npm run dev      # http://localhost:5173; public page at /, admin panel at /admin
 npm run build    # production build in admin-web/dist
 ```
 
@@ -171,5 +180,5 @@ Only accounts whose profile role is `admin` can use `/admin`. Approve, ask-for-i
 ## Review needed before real use
 
 - The medicine list and `demo_price` values in `supabase/seed.sql` are estimates for the demo. A pharmacist should review names, strengths, forms and prices.
-- The Urdu alarm text in `app/src/i18n/strings.ts` and the recorded voice clips should be checked by a native speaker.
+- The Urdu text in `app/src/i18n/ur.ts` (all screens and alarms) and the recorded voice clips should be checked by a native speaker.
 - The sample prescriptions in `admin-web/public/samples/` are made up for the demo.

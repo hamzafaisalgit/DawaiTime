@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppHeader, Badge, Button, Screen, Text, TextField } from '@/components';
+import { useT, type Translate, type TranslationKey } from '@/i18n';
 import { authErrorMessage } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { spacing, useColors, useRoleTheme } from '@/theme';
@@ -10,10 +11,10 @@ import type { UserRole } from '@/types/models';
 
 type SignupRole = Exclude<UserRole, 'admin'>;
 
-const ROLE_LABELS: Record<SignupRole, string> = {
-  patient: 'Patient',
-  caregiver: 'Caregiver',
-  pharmacy: 'Pharmacy',
+const ROLE_LABELS: Record<SignupRole, TranslationKey> = {
+  patient: 'welcome.patient',
+  caregiver: 'welcome.caregiver',
+  pharmacy: 'welcome.pharmacy',
 };
 
 interface FieldErrors {
@@ -29,20 +30,27 @@ function parseRole(value: unknown): SignupRole {
   return value === 'caregiver' || value === 'pharmacy' ? value : 'patient';
 }
 
-function validate(fullName: string, phone: string, email: string, password: string): FieldErrors {
+function validate(
+  t: Translate,
+  fullName: string,
+  phone: string,
+  email: string,
+  password: string,
+): FieldErrors {
   const errors: FieldErrors = {};
-  if (fullName.trim().length < 2) errors.fullName = 'Please enter your full name.';
+  if (fullName.trim().length < 2) errors.fullName = t('auth.badName');
   const digits = phone.replace(/\D/g, '');
   if (digits.length < 10 || digits.length > 13) {
-    errors.phone = 'Enter a valid phone number, e.g. 0300 1234567.';
+    errors.phone = t('auth.badPhone');
   }
-  if (!EMAIL.test(email.trim())) errors.email = 'Please enter a valid email address.';
-  if (password.length < 6) errors.password = 'Password must be at least 6 characters.';
+  if (!EMAIL.test(email.trim())) errors.email = t('auth.badEmail');
+  if (password.length < 6) errors.password = t('auth.shortPassword');
   return errors;
 }
 
 export default function SignUpScreen() {
   const shared = useColors();
+  const t = useT();
   const params = useLocalSearchParams<{ role?: string }>();
   const role = parseRole(params.role);
   const accent = useRoleTheme(role === 'pharmacy' ? 'pharmacy' : 'patient').accent;
@@ -56,7 +64,7 @@ export default function SignUpScreen() {
   const [loading, setLoading] = useState(false);
 
   const handleSignUp = async () => {
-    const found = validate(fullName, phone, email, password);
+    const found = validate(t, fullName, phone, email, password);
     setErrors(found);
     setFormError(null);
     if (Object.keys(found).length > 0) return;
@@ -71,33 +79,33 @@ export default function SignUpScreen() {
 
     if (error) {
       const message = authErrorMessage(error);
-      if (message.includes('already exists')) setErrors({ email: message });
+      if (message === t('errors.accountExists')) setErrors({ email: message });
       else setFormError(message);
       return;
     }
     // With email confirmation on, Supabase returns a user but no session.
     if (!data.session) {
-      Alert.alert('Confirm your email', 'We sent a link to your email. Open it, then sign in.', [
-        { text: 'OK', onPress: () => router.replace('/sign-in') },
+      Alert.alert(t('auth.confirmTitle'), t('auth.confirmBody'), [
+        { text: t('common.ok'), onPress: () => router.replace('/sign-in') },
       ]);
     }
   };
 
   return (
     <Screen
-      header={<AppHeader title="Create account" />}
+      header={<AppHeader title={t('auth.createTitle')} />}
       footer={
         <>
-          <Button label="Create account" onPress={handleSignUp} loading={loading} />
+          <Button label={t('auth.createTitle')} onPress={handleSignUp} loading={loading} />
           <Pressable
             onPress={() => router.replace('/sign-in')}
             accessibilityRole="link"
             style={styles.link}
           >
             <Text color={shared.textSecondary}>
-              Already have an account?{' '}
+              {t('welcome.haveAccount')}{' '}
               <Text variant="bodyStrong" color={accent}>
-                Sign in
+                {t('welcome.signIn')}
               </Text>
             </Text>
           </Pressable>
@@ -105,15 +113,18 @@ export default function SignUpScreen() {
       }
     >
       <View style={styles.intro}>
-        <Badge label={`Signing up as ${ROLE_LABELS[role]}`} tone={role === 'pharmacy' ? 'info' : 'success'} />
+        <Badge
+          label={t('auth.signingUpAs', { role: t(ROLE_LABELS[role]) })}
+          tone={role === 'pharmacy' ? 'info' : 'success'}
+        />
         {role === 'pharmacy' ? (
           <Text variant="caption" color={shared.textSecondary}>
-            Use the pharmacist or owner&apos;s details. You will add shop documents next.
+            {t('auth.pharmacyNote')}
           </Text>
         ) : null}
       </View>
       <TextField
-        label="Full name"
+        label={t('auth.fullName')}
         value={fullName}
         onChangeText={setFullName}
         error={errors.fullName}
@@ -123,7 +134,7 @@ export default function SignUpScreen() {
         placeholder="Ayesha Khan"
       />
       <TextField
-        label="Phone"
+        label={t('auth.phone')}
         value={phone}
         onChangeText={setPhone}
         error={errors.phone}
@@ -132,7 +143,7 @@ export default function SignUpScreen() {
         placeholder="0300 1234567"
       />
       <TextField
-        label="Email"
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         error={errors.email}
@@ -142,14 +153,14 @@ export default function SignUpScreen() {
         placeholder="you@example.com"
       />
       <TextField
-        label="Password"
+        label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
         error={errors.password}
         secureTextEntry
         autoCapitalize="none"
         autoComplete="new-password"
-        hint="At least 6 characters"
+        hint={t('auth.passwordHint')}
       />
       {formError ? (
         <Text variant="bodyStrong" color={shared.danger} accessibilityLiveRegion="polite">

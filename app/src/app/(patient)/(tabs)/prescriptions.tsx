@@ -6,12 +6,14 @@ import { AppHeader, EmptyState, PrescriptionCard } from '@/components';
 import { usePrescriptionActions } from '@/components/PrescriptionActions';
 import { useCareRecipients } from '@/hooks/useCareRecipients';
 import { usePrescriptionList } from '@/hooks/usePrescriptionList';
+import { useT } from '@/i18n';
 import { errorMessage } from '@/lib/errors';
 import { routeForStatus } from '@/services/prescriptions';
 import { spacing, useRoleTheme } from '@/theme';
 
 export default function PrescriptionsScreen() {
   const theme = useRoleTheme();
+  const t = useT();
   const { list, photos } = usePrescriptionList();
   const { isCaregiver } = useCareRecipients();
   const actions = usePrescriptionActions();
@@ -19,7 +21,7 @@ export default function PrescriptionsScreen() {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: theme.background }]} edges={['top']}>
-      <AppHeader title="Prescriptions" back={false} />
+      <AppHeader title={t('tabs.prescriptions')} back={false} />
       <FlatList
         data={data}
         keyExtractor={(p) => p.id}
@@ -46,17 +48,17 @@ export default function PrescriptionsScreen() {
           ) : list.isError ? (
             <EmptyState
               icon="wifi-off"
-              title="Could not load prescriptions"
+              title={t('rxList.loadFailed')}
               message={errorMessage(list.error)}
-              actionLabel="Try again"
+              actionLabel={t('common.tryAgain')}
               onAction={() => void list.refetch()}
             />
           ) : (
             <EmptyState
               icon="file-text"
-              title="No prescriptions yet"
-              message="Take a photo of a prescription and we will turn it into a medicine schedule."
-              actionLabel="Scan your first prescription"
+              title={t('rxList.empty')}
+              message={t('rxList.emptyBody')}
+              actionLabel={t('home.firstTitle')}
               onAction={() => router.push('/scan')}
             />
           )

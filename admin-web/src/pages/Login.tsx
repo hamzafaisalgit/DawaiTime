@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../auth/context';
+import { CredentialsCard } from '../components/Credentials';
+import { site } from '../lib/siteConfig';
 import { supabase } from '../lib/supabase';
 
 function friendlyError(message: string): string {
@@ -41,41 +43,47 @@ export default function Login() {
 
   return (
     <main className="centered">
-      <form className="card narrow form" onSubmit={handleSubmit} noValidate>
-        <div className="brand-mark" aria-hidden="true">
-          D
-        </div>
-        <h1>Admin sign in</h1>
-        <p className="muted">Review pharmacy applications for DawaiYaad.</p>
-        <label className="field">
-          <span>Email</span>
-          <input
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </label>
-        <label className="field">
-          <span>Password</span>
-          <input
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </label>
-        {error ? (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <button className="btn primary" type="submit" disabled={loading || !email || !password}>
-          {loading ? 'Signing in…' : 'Sign in'}
-        </button>
-      </form>
+      <div className="login-stack">
+        <Link className="text-link small" to="/">
+          ← Get the app
+        </Link>
+        <form className="card narrow form" onSubmit={handleSubmit} noValidate>
+          <div className="brand-mark" aria-hidden="true">
+            D
+          </div>
+          <h1>Admin sign in</h1>
+          <p className="muted">Review pharmacy applications for DawaiTime.</p>
+          <label className="field">
+            <span>Email</span>
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </label>
+          <label className="field">
+            <span>Password</span>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </label>
+          {error ? (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button className="btn primary" type="submit" disabled={loading || !email || !password}>
+            {loading ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+        {site.adminLogin ? <CredentialsCard login={site.adminLogin} compact /> : null}
+      </div>
     </main>
   );
 }

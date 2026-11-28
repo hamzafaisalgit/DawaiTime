@@ -1,5 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
+import { useT } from '@/i18n';
+import { relationLabel } from '@/i18n/labels';
 import type { CareRecipient } from '@/services/careRecipients';
 import { fixedColors, spacing } from '@/theme';
 
@@ -25,26 +27,27 @@ export function RecipientPicker({
   onBack,
   onContinue,
 }: RecipientPickerProps) {
+  const t = useT();
   return (
     <View style={styles.wrap}>
       <Text variant="heading" color={fixedColors.qrLight}>
-        Who is this prescription for?
+        {t('recipient.question')}
       </Text>
       <View style={styles.chips}>
         {recipients.map((person) => (
           <Chip
             key={person.id}
-            label={person.relation ? `${person.name} · ${person.relation}` : person.name}
+            label={person.relation ? `${person.name} · ${relationLabel(person.relation, t)}` : person.name}
             selected={person.id === selectedId}
             onPress={() => onSelect(person.id)}
           />
         ))}
-        <Chip label="Add a person" icon="user-plus" onPress={onAdd} />
+        <Chip label={t('care.addPerson')} icon="user-plus" onPress={onAdd} />
       </View>
       <View style={styles.buttons}>
-        <Button label="Back" variant="secondary" fullWidth={false} style={styles.flex} onPress={onBack} />
+        <Button label={t('common.back')} variant="secondary" fullWidth={false} style={styles.flex} onPress={onBack} />
         <Button
-          label="Continue"
+          label={t('common.continue')}
           icon="check"
           fullWidth={false}
           style={styles.flex}

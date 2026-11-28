@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useT } from '@/i18n';
 import { spacing, useColors } from '@/theme';
 
 import { IconButton } from './IconButton';
@@ -17,12 +18,13 @@ interface AppHeaderProps {
 
 export function AppHeader({ title, subtitle, back = true, onBack, right }: AppHeaderProps) {
   const colors = useColors();
+  const t = useT();
   const handleBack = onBack ?? (() => (router.canGoBack() ? router.back() : undefined));
 
   return (
     <View style={styles.row}>
       {back ? (
-        <IconButton icon="arrow-left" accessibilityLabel="Go back" onPress={handleBack} />
+        <IconButton icon="arrow-left" accessibilityLabel={t('common.goBack')} onPress={handleBack} />
       ) : null}
       <View style={[styles.titles, !back && styles.titlesNoBack]}>
         <Text variant="heading" numberOfLines={1} accessibilityRole="header">

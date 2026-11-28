@@ -18,7 +18,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { spacing, useColors, useThemedStyles, type RoleTheme } from '@/theme';
 import type { PharmacyStatus } from '@/types/models';
 
-const SUPPORT_CONTACT = 'support@dawaiyaad.app';
+const SUPPORT_CONTACT = 'support@dawaitime.app';
 
 const STATUS_BADGE: Record<PharmacyStatus, { label: string; tone: BadgeTone }> = {
   pending: { label: 'Under review', tone: 'info' },
@@ -112,7 +112,7 @@ export default function PharmacyPendingScreen() {
             variant="label"
             color={pharmacy.status === 'rejected' ? shared.danger : shared.warningText}
           >
-            Note from the DawaiYaad team
+            Note from the DawaiTime team
           </Text>
           <Text>{pharmacy.admin_note || 'No note was added.'}</Text>
         </Card>
@@ -134,7 +134,7 @@ export default function PharmacyPendingScreen() {
 
       {pharmacy.status === 'rejected' ? (
         <Text color={shared.textSecondary}>
-          If you think this is a mistake, contact the DawaiYaad team at {SUPPORT_CONTACT} with
+          If you think this is a mistake, contact the DawaiTime team at {SUPPORT_CONTACT} with
           your shop name and NTN number.
         </Text>
       ) : null}

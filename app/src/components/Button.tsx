@@ -58,7 +58,7 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         {
-          height: size === 'md' ? sizes.buttonHeight : sizes.buttonHeightSmall,
+          minHeight: size === 'md' ? sizes.buttonHeight : sizes.buttonHeightSmall,
           backgroundColor: pressed ? colors.pressed : colors.bg,
           borderColor: colors.border,
           alignSelf: fullWidth ? 'stretch' : 'flex-start',
@@ -72,7 +72,7 @@ export function Button({
       ) : (
         <View style={styles.content}>
           {icon ? <Icon name={icon} size={18} color={colors.fg} /> : null}
-          <Text variant="bodyStrong" color={colors.fg}>
+          <Text variant="bodyStrong" color={colors.fg} style={styles.label}>
             {label}
           </Text>
           {children}
@@ -89,7 +89,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.xxs,
   },
-  content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
+  label: { flexShrink: 1, textAlign: 'center' },
   inactive: { opacity: 0.5 },
 });

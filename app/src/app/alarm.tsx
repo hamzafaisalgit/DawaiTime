@@ -6,6 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, UrduText } from '@/components';
 import { useNow } from '@/hooks/useNow';
+import { useLanguage, useT, type TranslationKey } from '@/i18n';
+import { amountText, fromEnglish } from '@/i18n/labels';
 import { alarmActions, dayPartFor, spokenLines } from '@/i18n/strings';
 import { clipFor, rawResourceUri } from '@/lib/alarmClips';
 import { errorMessage } from '@/lib/errors';
@@ -20,7 +22,13 @@ const ACCENT = fixedColors.alarmAccent;
 
 type Phase = 'ringing' | 'reason' | 'done';
 
-const REASONS = ['Ran out', 'Feeling unwell', 'Doctor stopped it', 'Other'] as const;
+// The English reason is what gets saved; the label is shown in the chosen language.
+const REASONS: readonly { value: string; label: TranslationKey }[] = [
+  { value: 'Ran out', label: 'skip.ranOut' },
+  { value: 'Feeling unwell', label: 'skip.unwell' },
+  { value: 'Doctor stopped it', label: 'skip.doctor' },
+  { value: 'Other', label: 'skip.other' },
+];
 
 const SAMPLE: AlarmPayload = {
   scheduledAt: new Date().toISOString(),
@@ -78,20 +86,35 @@ function useAlarmSound(enabled: boolean, clip: string | null) {
 }
 
 function ActionButton({ en, ur, onPress, disabled }: { en: string; ur: string; onPress: () => void; disabled?: boolean }) {
+  // In Urdu mode the Urdu label leads and the English one is the small line under it.
+  const urdu = useLanguage() === 'ur';
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={en}
+      accessibilityLabel={urdu ? ur : en}
       style={({ pressed }) => [styles.action, pressed && styles.pressed, disabled && styles.disabled]}
     >
-      <Text variant="heading" color={ACCENT}>
-        {en}
-      </Text>
-      <UrduText size={17} color={ACCENT} style={styles.actionUrdu}>
-        {ur}
-      </UrduText>
+      {urdu ? (
+        <>
+          <UrduText size={20} bold color={ACCENT} style={styles.actionUrdu}>
+            {ur}
+          </UrduText>
+          <Text variant="caption" color={ACCENT}>
+            {en}
+          </Text>
+        </>
+      ) : (
+        <>
+          <Text variant="heading" color={ACCENT}>
+            {en}
+          </Text>
+          <UrduText size={17} color={ACCENT} style={styles.actionUrdu}>
+            {ur}
+          </UrduText>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -102,6 +125,7 @@ export default function AlarmScreen() {
   const [phase, setPhase] = useState<Phase>(params.mode === 'turnoff' ? 'reason' : 'ringing');
   const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState('');
+  const t = useT();
   const now = useNow(1000);
   const clip = clipFor(payload.dayPart);
   const notificationId = params.notificationId;
@@ -122,7 +146,7 @@ export default function AlarmScreen() {
     try {
       await finish(await action());
     } catch (error) {
-      Alert.alert('Could not save', errorMessage(error));
+      Alert.alert(t('profile.saveFailed'), errorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -131,19 +155,19 @@ export default function AlarmScreen() {
   const taken = () =>
     run(async () => {
       if (!payload.test) await logDoses(payload.alarmIds, payload.scheduledAt, 'taken');
-      return 'Great. Marked as taken.';
+      return t('alarm.takenDone');
     });
 
   const later = () =>
     run(async () => {
       const at = await snooze(payload);
-      return `We will remind you again at ${formatClockTime(at.toISOString())}.`;
+      return t('alarm.snoozedDone', { time: formatClockTime(at.toISOString()) });
     });
 
   const skip = (reason: string) =>
     run(async () => {
       if (!payload.test) await logDoses(payload.alarmIds, payload.scheduledAt, 'skipped', reason);
-      return 'Alarm turned off. This dose is marked as skipped.';
+      return t('alarm.skippedDone');
     });
 
   // Choosing "Turn off" is an action too: stop the ringing before asking why.
@@ -161,7 +185,7 @@ export default function AlarmScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.top}>
           <Text variant="label" color="rgba(255,255,255,0.85)">
-            {payload.dayInfo}
+            {fromEnglish(payload.dayInfo, t)}
           </Text>
           <Text variant="display" color={shared.white} style={styles.time} accessibilityRole="header">
             {time}
@@ -174,7 +198,7 @@ export default function AlarmScreen() {
         <View style={styles.card}>
           {payload.recipient ? (
             <Text variant="label" color={shared.textSecondary}>
-              For {payload.recipient}
+              {t('rxCard.for', { name: payload.recipient })}
             </Text>
           ) : null}
           {payload.doses.map((dose, index) => (
@@ -183,7 +207,7 @@ export default function AlarmScreen() {
                 {dose.name}
               </Text>
               <Text color={shared.textSecondary}>
-                {dose.amount} · {dose.timing}
+                {amountText(dose.amount, t)} · {fromEnglish(dose.timing, t)}
                 {dose.note ? ` · ${dose.note}` : ''}
               </Text>
             </View>
@@ -201,19 +225,19 @@ export default function AlarmScreen() {
         {phase === 'reason' ? (
           <View style={styles.actions}>
             <Text variant="heading" color={shared.white} align="center">
-              Why are you skipping this dose?
+              {t('alarm.why')}
             </Text>
             <View style={styles.reasons}>
               {REASONS.map((reason) => (
                 <Pressable
-                  key={reason}
-                  onPress={() => void skip(reason)}
+                  key={reason.value}
+                  onPress={() => void skip(reason.value)}
                   disabled={busy}
                   accessibilityRole="button"
                   style={({ pressed }) => [styles.reason, pressed && styles.pressed]}
                 >
                   <Text variant="bodyStrong" color={ACCENT}>
-                    {reason}
+                    {t(reason.label)}
                   </Text>
                 </Pressable>
               ))}
@@ -221,7 +245,7 @@ export default function AlarmScreen() {
             {params.mode !== 'turnoff' ? (
               <Pressable onPress={() => setPhase('ringing')} accessibilityRole="button" style={styles.link}>
                 <Text variant="bodyStrong" color={shared.white}>
-                  Go back
+                  {t('common.goBack')}
                 </Text>
               </Pressable>
             ) : null}
@@ -233,7 +257,7 @@ export default function AlarmScreen() {
             <Text variant="heading" color={shared.white} align="center">
               {confirmation}
             </Text>
-            <ActionButton en="Back to home" ur="ہوم پر جائیں" onPress={goHome} />
+            <ActionButton en={t('alarm.backHome')} ur={alarmActions.backHome.ur} onPress={goHome} />
           </View>
         ) : null}
       </ScrollView>

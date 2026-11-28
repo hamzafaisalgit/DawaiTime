@@ -1,5 +1,6 @@
 import { Image, StyleSheet, View } from 'react-native';
 
+import { useT } from '@/i18n';
 import { rxStatusBadge } from '@/lib/rxStatus';
 import type { PrescriptionSummary } from '@/services/prescriptions';
 import { spacing, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
@@ -28,7 +29,8 @@ export function PrescriptionCard({
   const theme = useRoleTheme();
   const styles = useThemedStyles(makeStyles);
   const shared = theme.colors;
-  const badge = rxStatusBadge(prescription.status, prescription.verified_by_pharmacy_id !== null);
+  const t = useT();
+  const badge = rxStatusBadge(prescription.status, prescription.verified_by_pharmacy_id !== null, t);
   const date = new Date(prescription.created_at).toLocaleDateString([], {
     day: 'numeric',
     month: 'short',
@@ -41,8 +43,8 @@ export function PrescriptionCard({
     <Card
       onPress={onPress}
       onLongPress={onLongPress}
-      accessibilityHint={onLongPress ? 'Long press for options' : undefined}
-      accessibilityLabel={`${person ? `For ${person}. ` : ''}Prescription from ${date}, ${count} medicines, ${badge.label}`}
+      accessibilityHint={onLongPress ? t('rxCard.longPress') : undefined}
+      accessibilityLabel={`${person ? `${t('rxCard.for', { name: person })}. ` : ''}${t('rxCard.a11y', { date, count, status: badge.label })}`}
     >
       <View style={styles.row}>
         {photoUrl ? (
@@ -55,14 +57,14 @@ export function PrescriptionCard({
         <View style={styles.body}>
           {person ? (
             <Text variant="label" color={theme.accent} numberOfLines={1}>
-              For {person}
+              {t('rxCard.for', { name: person })}
             </Text>
           ) : null}
           <Text variant="bodyStrong" numberOfLines={1}>
-            {prescription.doctor_name || 'Prescription'}
+            {prescription.doctor_name || t('rxCard.untitled')}
           </Text>
           <Text variant="caption" color={shared.textSecondary}>
-            {date} · {count} {count === 1 ? 'medicine' : 'medicines'}
+            {date} · {t(count === 1 ? 'common.medicines.one' : 'common.medicines.other', { count })}
           </Text>
           <Badge label={badge.label} tone={badge.tone} />
         </View>

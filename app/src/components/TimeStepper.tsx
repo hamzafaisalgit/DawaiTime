@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { useT } from '@/i18n';
 import { formatClock } from '@/lib/time';
 import { radii, sizes, spacing, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 
@@ -16,6 +17,7 @@ interface TimeStepperProps {
 export function TimeStepper({ label, minutes, onChange, step = 15 }: TimeStepperProps) {
   const theme = useRoleTheme();
   const styles = useThemedStyles(makeStyles);
+  const t = useT();
 
   return (
     <View style={styles.row}>
@@ -25,7 +27,7 @@ export function TimeStepper({ label, minutes, onChange, step = 15 }: TimeStepper
       <View style={styles.control}>
         <IconButton
           icon="minus"
-          accessibilityLabel={`${label} ${step} minutes earlier`}
+          accessibilityLabel={t('common.earlier', { label, step })}
           onPress={() => onChange(minutes - step)}
           color={theme.accent}
         />
@@ -34,7 +36,7 @@ export function TimeStepper({ label, minutes, onChange, step = 15 }: TimeStepper
         </Text>
         <IconButton
           icon="plus"
-          accessibilityLabel={`${label} ${step} minutes later`}
+          accessibilityLabel={t('common.later', { label, step })}
           onPress={() => onChange(minutes + step)}
           color={theme.accent}
         />

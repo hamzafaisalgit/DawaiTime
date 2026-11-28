@@ -2,7 +2,8 @@ import { getCaller } from '../_shared/auth.ts';
 import { errorResponse, json, preflight, readJson, UUID } from '../_shared/cors.ts';
 import { adminClient } from '../_shared/supabaseAdmin.ts';
 
-const PICKUP_CODE = /^DY-\d{4}$/;
+// New codes start with DT-, older ones with DY-; the digits are unique across both.
+const PICKUP_CODE = /^D[TY]-\d{4}$/;
 
 interface QuoteLine {
   item_id: string;
@@ -62,24 +63,28 @@ Deno.serve(async (req) => {
     return errorResponse('action must be lookup or confirm', 400, 'bad_request');
   }
   if (!(token && UUID.test(token)) && !PICKUP_CODE.test(code)) {
-    return errorResponse('Scan the QR code or enter a code like DY-1234', 400, 'bad_request');
+    return errorResponse('Scan the QR code or enter a code like DT-1234', 400, 'bad_request');
   }
 
   const admin = adminClient();
-  const { data } = await admin
+  const codes = code ? [`DT-${code.slice(3)}`, `DY-${code.slice(3)}`] : [];
+  const reservations = admin
     .from('reservations')
     .select(
       'id, pharmacy_id, patient_id, prescription_id, pickup_code, held_until, status, collected_at, quote:quotes(total_price, note, lines)',
-    )
-    .eq(token ? 'qr_token' : 'pickup_code', token || code)
-    .maybeSingle();
+    );
+  const { data } = await (token
+    ? reservations.eq('qr_token', token)
+    : reservations.in('pickup_code', codes)
+  ).maybeSingle();
   const reservation = data as ReservationRow | null;
   if (!reservation) {
     // The patient deleted the prescription, which removed the reservation itself.
-    const { data: cancelled } = await admin
-      .from('reservation_cancellations')
-      .select('pharmacy_id')
-      .eq(token ? 'qr_token' : 'pickup_code', token || code)
+    const cancellations = admin.from('reservation_cancellations').select('pharmacy_id');
+    const { data: cancelled } = await (token
+      ? cancellations.eq('qr_token', token)
+      : cancellations.in('pickup_code', codes)
+    )
       .order('cancelled_at', { ascending: false })
       .limit(1)
       .maybeSingle();

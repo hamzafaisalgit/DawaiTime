@@ -18,7 +18,7 @@ const alarmClips = withAlarmSupport.findClips(__dirname).map((c) => c.clip);
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'DawaiYaad',
+  name: 'DawaiTime',
   slug: 'dawaiyaad',
   owner: 'hamzafaisal.expo',
   scheme: 'dawaiyaad',
@@ -67,7 +67,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-camera',
       {
         cameraPermission:
-          'DawaiYaad uses the camera to photograph your prescription and to scan pickup QR codes.',
+          'DawaiTime uses the camera to photograph your prescription and to scan pickup QR codes.',
         microphonePermission: false,
         recordAudioAndroid: false,
         barcodeScannerEnabled: true,
@@ -76,8 +76,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-image-picker',
       {
-        photosPermission: 'DawaiYaad needs your photos so you can choose a prescription picture.',
-        cameraPermission: 'DawaiYaad uses the camera to photograph your prescription.',
+        photosPermission: 'DawaiTime needs your photos so you can choose a prescription picture.',
+        cameraPermission: 'DawaiTime uses the camera to photograph your prescription.',
         microphonePermission: false,
       },
     ],
@@ -85,7 +85,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-location',
       {
         locationWhenInUsePermission:
-          'DawaiYaad uses your location to show pharmacies near you and to pin your shop on the map.',
+          'DawaiTime uses your location to show pharmacies near you and to pin your shop on the map.',
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
         isAndroidBackgroundLocationEnabled: false,

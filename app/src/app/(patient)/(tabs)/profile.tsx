@@ -5,8 +5,10 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppHeader, Badge, Button, Card, Screen, Text, TextField } from '@/components';
 import { AppearanceCard } from '@/components/AppearanceCard';
+import { LanguageCard } from '@/components/LanguageToggle';
 import { CarePeopleCard } from '@/components/CarePeopleCard';
 import { TimeStepper } from '@/components/TimeStepper';
+import { useT, type TranslationKey } from '@/i18n';
 import { errorMessage } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { minutesToTime, timeToMinutes } from '@/lib/time';
@@ -15,15 +17,16 @@ import { spacing, useColors } from '@/theme';
 
 type MealKey = 'breakfast_time' | 'lunch_time' | 'dinner_time' | 'sleep_time';
 
-const MEALS: readonly { key: MealKey; label: string; fallback: string }[] = [
-  { key: 'breakfast_time', label: 'Breakfast', fallback: '08:00:00' },
-  { key: 'lunch_time', label: 'Lunch', fallback: '13:30:00' },
-  { key: 'dinner_time', label: 'Dinner', fallback: '20:30:00' },
-  { key: 'sleep_time', label: 'Sleep', fallback: '23:00:00' },
+const MEALS: readonly { key: MealKey; label: TranslationKey; fallback: string }[] = [
+  { key: 'breakfast_time', label: 'profile.breakfast', fallback: '08:00:00' },
+  { key: 'lunch_time', label: 'profile.lunch', fallback: '13:30:00' },
+  { key: 'dinner_time', label: 'profile.dinner', fallback: '20:30:00' },
+  { key: 'sleep_time', label: 'profile.sleep', fallback: '23:00:00' },
 ];
 
 export default function ProfileScreen() {
   const shared = useColors();
+  const t = useT();
   const profile = useAuthStore((s) => s.profile);
   const setProfile = useAuthStore((s) => s.setProfile);
   const signOut = useAuthStore((s) => s.signOut);
@@ -46,7 +49,7 @@ export default function ProfileScreen() {
   const save = async () => {
     if (!profile) return;
     if (fullName.trim().length < 2) {
-      setNameError('Please enter your full name.');
+      setNameError(t('auth.badName'));
       return;
     }
     setNameError(null);
@@ -66,77 +69,77 @@ export default function ProfileScreen() {
       .single();
     setSaving(false);
     if (error) {
-      Alert.alert('Could not save', errorMessage(error));
+      Alert.alert(t('profile.saveFailed'), errorMessage(error));
       return;
     }
     setProfile(data);
   };
 
   const confirmSignOut = () => {
-    Alert.alert('Sign out?', 'Your alarms on this phone will stop until you sign in again.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
+    Alert.alert(t('profile.signOutTitle'), t('profile.signOutBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('profile.signOut'), style: 'destructive', onPress: () => void signOut() },
     ]);
   };
 
   return (
-    <Screen header={<AppHeader title="Profile" back={false} />} edges={['top']}>
+    <Screen header={<AppHeader title={t('tabs.profile')} back={false} />} edges={['top']}>
       <Card>
         <View style={styles.headerRow}>
           <Text variant="heading" style={styles.flex}>
-            Your details
+            {t('profile.details')}
           </Text>
           <Badge
-            label={profile?.role === 'caregiver' ? 'Caregiver' : 'Patient'}
+            label={profile?.role === 'caregiver' ? t('welcome.caregiver') : t('welcome.patient')}
             tone="success"
             icon={profile?.role === 'caregiver' ? 'heart' : 'user'}
           />
         </View>
-        <TextField label="Full name" value={fullName} onChangeText={setFullName} error={nameError} autoCapitalize="words" />
-        <TextField label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+        <TextField label={t('auth.fullName')} value={fullName} onChangeText={setFullName} error={nameError} autoCapitalize="words" />
+        <TextField label={t('auth.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       </Card>
 
       <Card>
-        <Text variant="heading">Meal and sleep times</Text>
+        <Text variant="heading">{t('profile.meals')}</Text>
         <Text variant="caption" color={shared.textSecondary}>
-          Alarms for &quot;before meal&quot; and &quot;after meal&quot; medicines are set around these
-          times.
+          {t('profile.mealsHint')}
         </Text>
         {MEALS.map(({ key, label }) => (
           <TimeStepper
             key={key}
-            label={label}
+            label={t(label)}
             minutes={times[key]}
             onChange={(value) => setTimes((current) => ({ ...current, [key]: value }))}
           />
         ))}
       </Card>
 
-      <Button label="Save changes" onPress={save} loading={saving} disabled={!dirty} />
+      <Button label={t('profile.saveChanges')} onPress={save} loading={saving} disabled={!dirty} />
       {profile?.role === 'caregiver' ? <CarePeopleCard /> : null}
+      <LanguageCard />
       <AppearanceCard />
       <Button
-        label="Check alarm settings"
+        label={t('profile.checkAlarms')}
         icon="bell"
         variant="secondary"
         onPress={() => router.push('/alarm-setup')}
       />
       <Button
-        label="Alarm diagnostics"
+        label={t('profile.diagnostics')}
         icon="activity"
         variant="ghost"
         size="sm"
         onPress={() => router.push('/alarm-diagnostics')}
       />
-      <Button label="Sign out" variant="danger" icon="log-out" onPress={confirmSignOut} />
+      <Button label={t('profile.signOut')} variant="danger" icon="log-out" onPress={confirmSignOut} />
       <Pressable
         onLongPress={() => router.push('/alarm-diagnostics')}
         accessibilityRole="text"
-        accessibilityHint="Long press to open alarm diagnostics"
+        accessibilityHint={t('profile.diagnosticsHint')}
         style={styles.version}
       >
         <Text variant="caption" color={shared.textMuted} align="center">
-          DawaiYaad {Constants.expoConfig?.version ?? ''}
+          {t('brand.name')} {Constants.expoConfig?.version ?? ''}
         </Text>
       </Pressable>
     </Screen>

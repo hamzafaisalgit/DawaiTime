@@ -1,3 +1,4 @@
+import { useT } from '@/i18n';
 import { useAppearanceStore, type AppearancePreference } from '@/stores/appearanceStore';
 import { useColors } from '@/theme';
 
@@ -5,28 +6,29 @@ import { Card } from './Card';
 import { SegmentedControl } from './SegmentedControl';
 import { Text } from './Text';
 
-const OPTIONS = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-] as const;
 
 export function AppearanceCard() {
   const colors = useColors();
+  const t = useT();
+  const options = [
+    { value: 'system', label: t('appearance.system') },
+    { value: 'light', label: t('appearance.light') },
+    { value: 'dark', label: t('appearance.dark') },
+  ] as const;
   const preference = useAppearanceStore((s) => s.preference);
   const setPreference = useAppearanceStore((s) => s.setPreference);
 
   return (
     <Card>
-      <Text variant="heading">Appearance</Text>
+      <Text variant="heading">{t('appearance.title')}</Text>
       <Text variant="caption" color={colors.textSecondary}>
-        System follows your phone&apos;s dark mode setting.
+        {t('appearance.hint')}
       </Text>
       <SegmentedControl<AppearancePreference>
-        options={OPTIONS}
+        options={options}
         value={preference}
         onChange={setPreference}
-        accessibilityLabel="Appearance"
+        accessibilityLabel={t('appearance.title')}
       />
     </Card>
   );

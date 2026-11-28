@@ -1,28 +1,30 @@
 import type { BadgeTone } from '@/components/Badge';
+import type { Translate } from '@/i18n/translate';
 import type { RxStatus } from '@/types/models';
 
 export function rxStatusBadge(
   status: RxStatus,
   verified: boolean,
+  t: Translate,
 ): { label: string; tone: BadgeTone } {
   switch (status) {
     case 'scanned':
-      return { label: 'Not sent yet', tone: 'warning' };
+      return { label: t('status.scanned'), tone: 'warning' };
     case 'sent':
-      return { label: 'Waiting for pharmacies', tone: 'info' };
+      return { label: t('status.sent'), tone: 'info' };
     case 'verified':
-      return { label: 'Verified', tone: 'success' };
+      return { label: t('status.verified'), tone: 'success' };
     case 'corrected':
-      return { label: 'Corrected by pharmacist', tone: 'success' };
+      return { label: t('status.corrected'), tone: 'success' };
     case 'unreadable':
-      return { label: 'Unreadable', tone: 'danger' };
+      return { label: t('status.unreadable'), tone: 'danger' };
     case 'reserved':
-      return { label: 'Reserved', tone: 'info' };
+      return { label: t('status.reserved'), tone: 'info' };
     case 'collected':
-      return { label: 'Collected', tone: 'success' };
+      return { label: t('status.collected'), tone: 'success' };
     case 'active':
       return verified
-        ? { label: 'Verified schedule', tone: 'success' }
-        : { label: 'Unverified schedule', tone: 'warning' };
+        ? { label: t('status.verifiedSchedule'), tone: 'success' }
+        : { label: t('status.unverifiedSchedule'), tone: 'warning' };
   }
 }

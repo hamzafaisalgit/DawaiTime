@@ -17,6 +17,8 @@ import {
 import { PrescriptionMenu } from '@/components/PrescriptionActions';
 import { TestAlarmButtons } from '@/components/TestAlarmButtons';
 import { useNow } from '@/hooks/useNow';
+import { useLanguage, useT } from '@/i18n';
+import { amountText, fromEnglish } from '@/i18n/labels';
 import { dayPartFor, spokenLines } from '@/i18n/strings';
 import { possessiveName } from '@/lib/careText';
 import { errorMessage } from '@/lib/errors';
@@ -49,11 +51,12 @@ function CourseBar({ course, now }: { course: CourseSpan; now: number }) {
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
   const theme = useRoleTheme();
+  const t = useT();
   const total = course.endsAt ? course.endsAt.getTime() - course.firstDose.getTime() : 0;
   const done = total > 0 ? Math.min(1, Math.max(0, (now - course.firstDose.getTime()) / total)) : 0;
   const endLabel = course.endsAt
-    ? `Ends ${course.endsAt.toLocaleDateString([], { day: 'numeric', month: 'short' })}`
-    : 'Ongoing';
+    ? t('sched.ends', { date: course.endsAt.toLocaleDateString([], { day: 'numeric', month: 'short' }) })
+    : t('alarm.ongoing');
 
   return (
     <View style={styles.course}>
@@ -62,11 +65,11 @@ function CourseBar({ course, now }: { course: CourseSpan; now: number }) {
           {[course.name, course.strength].filter(Boolean).join(' ')}
         </Text>
         <Text variant="caption" color={shared.textSecondary}>
-          {course.days ? `${course.days} days · ` : ''}
+          {course.days ? `${t('sched.days', { count: course.days })} · ` : ''}
           {endLabel}
         </Text>
       </View>
-      <View style={styles.track} accessibilityLabel={`${Math.round(done * 100)} percent of the course done`}>
+      <View style={styles.track} accessibilityLabel={t('sched.courseA11y', { n: Math.round(done * 100) })}>
         <View style={[styles.fill, { width: `${Math.round(done * 100)}%`, backgroundColor: theme.accent }]} />
       </View>
     </View>
@@ -78,6 +81,8 @@ export default function ScheduleScreen() {
   const shared = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useRoleTheme();
+  const t = useT();
+  const urdu = useLanguage() === 'ur';
   const queryClient = useQueryClient();
   const profile = useAuthStore((s) => s.profile);
   const [switches, setSwitches] = useState<Record<string, boolean>>({});
@@ -126,7 +131,7 @@ export default function ScheduleScreen() {
       await setSlotEnabled(slot.alarmIds, value);
       refresh();
     } catch (error) {
-      Alert.alert('Could not update the alarm', errorMessage(error));
+      Alert.alert(t('sched.updateFailed'), errorMessage(error));
     }
   };
 
@@ -140,13 +145,13 @@ export default function ScheduleScreen() {
     try {
       await startReminders(query.data.id, profile.id, preview.slots, switches);
       refresh();
-      showToast('Reminders are on', 'Your first alarm is set. Keep the phone charged.');
+      showToast(t('sched.on'), t('sched.onBody'));
     } catch (error) {
       if (error instanceof ExactAlarmsDisabledError) {
         router.push('/alarm-setup');
         return;
       }
-      Alert.alert('Could not start reminders', errorMessage(error));
+      Alert.alert(t('sched.startFailed'), errorMessage(error));
     } finally {
       setBusy(null);
     }
@@ -154,13 +159,13 @@ export default function ScheduleScreen() {
 
   if (!query.data) {
     return (
-      <Screen header={<AppHeader title="Medicine schedule" />} scroll={false}>
+      <Screen header={<AppHeader title={t('sched.title')} />} scroll={false}>
         {query.isError ? (
           <EmptyState
             icon="alert-circle"
-            title="Could not open this schedule"
+            title={t('sched.openFailed')}
             message={errorMessage(query.error)}
-            actionLabel="Try again"
+            actionLabel={t('common.tryAgain')}
             onAction={() => void query.refetch()}
           />
         ) : (
@@ -176,8 +181,11 @@ export default function ScheduleScreen() {
         <AppHeader
           title={
             query.data.recipientName
-              ? `${possessiveName(query.data.recipientName)} medicines`
-              : 'Medicine schedule'
+              ? t('sched.personTitle', {
+                  name: query.data.recipientName,
+                  possessive: possessiveName(query.data.recipientName),
+                })
+              : t('sched.title')
           }
           subtitle={query.data.doctor_name ?? undefined}
           right={<PrescriptionMenu prescriptionId={id} />}
@@ -187,7 +195,7 @@ export default function ScheduleScreen() {
         <>
           {!started ? (
             <Button
-              label="Start reminders"
+              label={t('sched.start')}
               icon="bell"
               onPress={() => void start()}
               loading={busy === 'start'}
@@ -200,47 +208,56 @@ export default function ScheduleScreen() {
     >
       <Card>
         {verifiedBy ? (
-          <Badge label={`Verified by ${verifiedBy}`} tone="success" icon="shield" />
+          <Badge label={t('sched.verifiedBy', { name: verifiedBy })} tone="success" icon="shield" />
         ) : (
-          <Badge label="Unverified · not checked by a pharmacist" tone="warning" icon="alert-circle" />
+          <Badge label={t('sched.unverified')} tone="warning" icon="alert-circle" />
         )}
         {started ? (
-          <Badge label="Reminders on" tone="info" icon="bell" />
+          <Badge label={t('sched.remindersOn')} tone="info" icon="bell" />
         ) : (
           <Text variant="caption" color={shared.textSecondary}>
-            Check the times below, then start reminders.
+            {t('sched.checkTimes')}
           </Text>
         )}
       </Card>
 
       <Card>
         <View style={styles.rowBetween}>
-          <Text variant="heading">Your routine</Text>
-          <Button label="Change meal times" variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/profile')} />
+          <Text variant="heading">{t('sched.routine')}</Text>
+          <Button label={t('sched.changeMeals')} variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/profile')} />
         </View>
         <Text color={shared.textSecondary}>
-          Breakfast {formatClock(parseClock(routine.breakfast_time))} · Lunch {formatClock(parseClock(routine.lunch_time))} · Dinner{' '}
-          {formatClock(parseClock(routine.dinner_time))} · Sleep {formatClock(parseClock(routine.sleep_time))}
+          {t('sched.routineLine', {
+            b: formatClock(parseClock(routine.breakfast_time)),
+            l: formatClock(parseClock(routine.lunch_time)),
+            d: formatClock(parseClock(routine.dinner_time)),
+            s: formatClock(parseClock(routine.sleep_time)),
+          })}
         </Text>
         {started ? (
           <Text variant="caption" color={shared.textMuted}>
-            Alarm times were fixed when reminders started.
+            {t('sched.fixed')}
           </Text>
         ) : null}
         <View style={styles.voice}>
           <Text variant="label" color={shared.textSecondary}>
-            Alarm voice: Urdu
+            {t('sched.voice')}
           </Text>
           <UrduText size={16}>{voiceLine.ur}</UrduText>
+          {urdu ? null : (
+            <Text variant="caption" color={shared.textMuted}>
+              {voiceLine.en}
+            </Text>
+          )}
         </View>
       </Card>
 
       <Text variant="label" color={shared.textSecondary}>
-        Daily alarms
+        {t('sched.daily')}
       </Text>
       {slots.length === 0 ? (
         <Card>
-          <Text color={shared.textSecondary}>No daily doses to remind you about.</Text>
+          <Text color={shared.textSecondary}>{t('sched.noDaily')}</Text>
         </Card>
       ) : null}
       {slots.map((slot) => (
@@ -252,14 +269,14 @@ export default function ScheduleScreen() {
             <Toggle
               value={slot.enabled}
               onValueChange={(value) => void toggleSlot(slot, value)}
-              accessibilityLabel={`Alarm at ${slot.timeLabel}`}
+              accessibilityLabel={t('sched.alarmAt', { time: slot.timeLabel })}
             />
           </View>
           {slot.doses.map((dose) => (
             <View key={`${slot.key}-${dose.itemId}`} style={styles.dose}>
               <Text variant="bodyStrong">{[dose.name, dose.strength].filter(Boolean).join(' ')}</Text>
               <Text variant="caption" color={shared.textSecondary}>
-                {dose.amountLabel} · {dose.timingLabel}
+                {amountText(dose.amountLabel, t)} · {fromEnglish(dose.timingLabel, t)}
                 {dose.doseNote ? ` · ${dose.doseNote}` : ''}
               </Text>
             </View>
@@ -270,14 +287,14 @@ export default function ScheduleScreen() {
       {asNeeded.length > 0 ? (
         <>
           <Text variant="label" color={shared.textSecondary}>
-            Only when needed
+            {t('med.asNeeded')}
           </Text>
           <Card>
             {asNeeded.map((item) => (
               <View key={item.id} style={styles.dose}>
                 <Text variant="bodyStrong">{[item.medicine_name, item.strength].filter(Boolean).join(' ')}</Text>
                 <Text variant="caption" color={shared.textSecondary}>
-                  No alarm. Take only if needed{item.dose_note ? ` · ${item.dose_note}` : ''}.
+                  {item.dose_note ? t('sched.noAlarmNote', { note: item.dose_note }) : t('sched.noAlarm')}
                 </Text>
               </View>
             ))}
@@ -288,7 +305,7 @@ export default function ScheduleScreen() {
       {courses.length > 0 ? (
         <>
           <Text variant="label" color={shared.textSecondary}>
-            Course length
+            {t('sched.courseLength')}
           </Text>
           <Card>
             {courses.map((course) => (

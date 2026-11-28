@@ -10,6 +10,7 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useT } from '@/i18n';
 import { fixedColors, spacing } from '@/theme';
 
 import { IconButton } from './IconButton';
@@ -18,6 +19,7 @@ const MAX_SCALE = 5;
 const DOUBLE_TAP_SCALE = 2.5;
 
 function ZoomableImage({ uri }: { uri: string }) {
+  const t = useT();
   const scale = useSharedValue(1);
   const savedScale = useSharedValue(1);
   const x = useSharedValue(0);
@@ -82,7 +84,7 @@ function ZoomableImage({ uri }: { uri: string }) {
         source={{ uri }}
         resizeMode="contain"
         style={[styles.image, animatedStyle]}
-        accessibilityLabel="Prescription photo. Pinch or double tap to zoom."
+        accessibilityLabel={t('photo.a11y')}
       />
     </GestureDetector>
   );
@@ -95,6 +97,7 @@ interface PhotoViewerProps {
 }
 
 export function PhotoViewer({ uri, visible, onClose }: PhotoViewerProps) {
+  const t = useT();
   return (
     <Modal visible={visible} onRequestClose={onClose} animationType="fade" statusBarTranslucent>
       <GestureHandlerRootView style={styles.root}>
@@ -103,7 +106,7 @@ export function PhotoViewer({ uri, visible, onClose }: PhotoViewerProps) {
           <View style={styles.closeWrap}>
             <IconButton
               icon="x"
-              accessibilityLabel="Close photo"
+              accessibilityLabel={t('photo.close')}
               onPress={onClose}
               color={fixedColors.qrLight}
               background="rgba(0,0,0,0.45)"

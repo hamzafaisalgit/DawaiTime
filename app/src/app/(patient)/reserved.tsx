@@ -6,6 +6,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { AppHeader, Badge, Button, Card, EmptyState, Icon, Screen, Text } from '@/components';
 import { PrescriptionMenu } from '@/components/PrescriptionActions';
 import { useNow } from '@/hooks/useNow';
+import { useT } from '@/i18n';
 import { errorMessage } from '@/lib/errors';
 import { formatClockTime, formatCountdown, formatRupees } from '@/lib/format';
 import { demoPosition } from '@/lib/demoLocation';
@@ -19,16 +20,17 @@ import type { PrescriptionItem } from '@/types/models';
 function Bill({ reservation, items }: { reservation: ReservationDetails; items: PrescriptionItem[] }) {
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
+  const t = useT();
   const lines = (reservation.quote?.lines ?? []).filter((l) => l.availability !== 'out');
   const nameOf = (itemId: string) => {
     const item = items.find((i) => i.id === itemId);
-    return item ? `${item.medicine_name} ${item.strength ?? ''}`.trim() : 'Medicine';
+    return item ? `${item.medicine_name} ${item.strength ?? ''}`.trim() : t('reply.medicine');
   };
 
   return (
     <Card>
       <Text variant="label" color={shared.textSecondary}>
-        Your bill
+        {t('reserved.bill')}
       </Text>
       {lines.map((line) => (
         <View key={line.item_id} style={styles.billRow}>
@@ -38,7 +40,7 @@ function Bill({ reservation, items }: { reservation: ReservationDetails; items: 
             </Text>
             {line.availability === 'same_salt' ? (
               <Text variant="caption" color={shared.textSecondary}>
-                Same salt as {nameOf(line.item_id)}
+                {t('reserved.sameSaltAs', { name: nameOf(line.item_id) })}
               </Text>
             ) : null}
           </View>
@@ -48,13 +50,13 @@ function Bill({ reservation, items }: { reservation: ReservationDetails; items: 
         </View>
       ))}
       <View style={[styles.billRow, styles.totalRow]}>
-        <Text variant="heading">Total</Text>
+        <Text variant="heading">{t('reserved.total')}</Text>
         <Text variant="heading" color={shared.price}>
           {formatRupees(reservation.quote?.total_price)}
         </Text>
       </View>
       <Text variant="caption" color={shared.textSecondary}>
-        Pay at the counter.
+        {t('reserved.pay')}
       </Text>
     </Card>
   );
@@ -65,6 +67,7 @@ export default function ReservedScreen() {
   const shared = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useRoleTheme();
+  const t = useT();
   const now = useNow(1000);
 
   const reservation = useQuery({
@@ -85,15 +88,15 @@ export default function ReservedScreen() {
 
   if (!r) {
     return (
-      <Screen header={<AppHeader title="Reservation" onBack={goHome} />} scroll={false}>
+      <Screen header={<AppHeader title={t('reserved.reservation')} onBack={goHome} />} scroll={false}>
         {reservation.isPending ? (
           <ActivityIndicator style={styles.loading} />
         ) : (
           <EmptyState
             icon="alert-circle"
-            title="No reservation found"
-            message={reservation.isError ? errorMessage(reservation.error) : 'Reserve from the pharmacy replies first.'}
-            actionLabel="Open replies"
+            title={t('reserved.notFound')}
+            message={reservation.isError ? errorMessage(reservation.error) : t('reserved.notFoundBody')}
+            actionLabel={t('reserved.openReplies')}
             onAction={() => router.replace({ pathname: '/replies', params: { id } })}
           />
         )}
@@ -121,10 +124,10 @@ export default function ReservedScreen() {
   if (r.status === 'collected') {
     return (
       <Screen
-        header={<AppHeader title="Collected" onBack={goHome} right={menu} />}
+        header={<AppHeader title={t('reserved.collectedTitle')} onBack={goHome} right={menu} />}
         footer={
           <Button
-            label="Set up my alarms"
+            label={t('reserved.setAlarms')}
             icon="bell"
             onPress={() => router.push({ pathname: '/schedule', params: { id } })}
           />
@@ -132,8 +135,15 @@ export default function ReservedScreen() {
       >
         <EmptyState
           icon="check-circle"
-          title="Medicines collected"
-          message={`Picked up from ${r.pharmacy?.name ?? 'the pharmacy'}${r.collected_at ? ` at ${formatClockTime(r.collected_at)}` : ''}. Now set your alarms so you never miss a dose.`}
+          title={t('reserved.collected')}
+          message={
+            r.collected_at
+              ? t('reserved.collectedFromAt', {
+                  pharmacy: r.pharmacy?.name ?? t('reserved.thePharmacy'),
+                  time: formatClockTime(r.collected_at),
+                })
+              : t('reserved.collectedFrom', { pharmacy: r.pharmacy?.name ?? t('reserved.thePharmacy') })
+          }
         />
         <Bill reservation={r} items={items} />
       </Screen>
@@ -143,18 +153,18 @@ export default function ReservedScreen() {
   if (expired) {
     return (
       <Screen
-        header={<AppHeader title="Reservation expired" onBack={goHome} right={menu} />}
+        header={<AppHeader title={t('reserved.expired')} onBack={goHome} right={menu} />}
         footer={
           <Button
-            label="Choose another reply"
+            label={t('reserved.chooseAnother')}
             onPress={() => router.replace({ pathname: '/replies', params: { id } })}
           />
         }
       >
         <EmptyState
           icon="clock"
-          title="Reservation expired"
-          message={`The 4-hour hold at ${r.pharmacy?.name ?? 'the pharmacy'} has ended. You can reserve again from the replies.`}
+          title={t('reserved.expired')}
+          message={t('reserved.expiredBody', { pharmacy: r.pharmacy?.name ?? t('reserved.thePharmacy') })}
         />
       </Screen>
     );
@@ -162,10 +172,10 @@ export default function ReservedScreen() {
 
   return (
     <Screen
-      header={<AppHeader title="Reserved" subtitle={r.pharmacy?.name} onBack={goHome} right={menu} />}
+      header={<AppHeader title={t('reserved.title')} subtitle={r.pharmacy?.name} onBack={goHome} right={menu} />}
       footer={
         <Button
-          label="Directions"
+          label={t('reserved.directions')}
           icon="navigation"
           variant="secondary"
           onPress={() => void openDirections()}
@@ -174,9 +184,9 @@ export default function ReservedScreen() {
     >
       <Card style={styles.qrCard}>
         <Text variant="label" color={shared.textSecondary}>
-          Show this at the counter
+          {t('reserved.show')}
         </Text>
-        <View style={styles.qr} accessibilityLabel={`Pickup QR code. Code ${r.pickup_code}`}>
+        <View style={styles.qr} accessibilityLabel={t('reserved.qrA11y', { code: r.pickup_code })}>
           <QRCode
             value={`dawaiyaad:pickup:${r.qr_token}`}
             size={200}
@@ -187,15 +197,15 @@ export default function ReservedScreen() {
         <Text variant="display" color={theme.accent} style={styles.code}>
           {r.pickup_code}
         </Text>
-        <Badge label="Single-use code" tone="neutral" icon="lock" />
+        <Badge label={t('reserved.singleUse')} tone="neutral" icon="lock" />
       </Card>
 
       <Card>
         <View style={styles.billRow}>
           <View style={styles.flex}>
-            <Text variant="bodyStrong">Held until {formatClockTime(r.held_until)}</Text>
+            <Text variant="bodyStrong">{t('reserved.heldUntil', { time: formatClockTime(r.held_until) })}</Text>
             <Text variant="caption" color={shared.textSecondary}>
-              {formatCountdown(remaining)} left to pick up
+              {t('reserved.left', { time: formatCountdown(remaining) })}
             </Text>
           </View>
           <Icon name="clock" size={22} color={theme.accent} />

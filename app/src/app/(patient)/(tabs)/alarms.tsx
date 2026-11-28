@@ -5,23 +5,26 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppHeader, Badge, Button, Card, EmptyState, Icon, Text, type BadgeTone } from '@/components';
 import { TestAlarmButtons } from '@/components/TestAlarmButtons';
+import { useT, type TranslationKey } from '@/i18n';
+import { fromEnglish } from '@/i18n/labels';
 import { errorMessage } from '@/lib/errors';
 import { formatClockTime } from '@/lib/format';
 import { loadActiveSchedules, loadHistory } from '@/services/doses';
 import { spacing, useColors, useRoleTheme, useThemedStyles, type RoleTheme } from '@/theme';
 import type { DoseStatus } from '@/types/models';
 
-const STATUS: Record<DoseStatus, { label: string; tone: BadgeTone }> = {
-  taken: { label: 'Taken', tone: 'success' },
-  snoozed: { label: 'Snoozed', tone: 'info' },
-  skipped: { label: 'Skipped', tone: 'warning' },
-  missed: { label: 'Missed', tone: 'danger' },
+const STATUS: Record<DoseStatus, { label: TranslationKey; tone: BadgeTone }> = {
+  taken: { label: 'doseStatus.taken', tone: 'success' },
+  snoozed: { label: 'doseStatus.snoozed', tone: 'info' },
+  skipped: { label: 'doseStatus.skipped', tone: 'warning' },
+  missed: { label: 'doseStatus.missed', tone: 'danger' },
 };
 
 export default function AlarmsScreen() {
   const styles = useThemedStyles(makeStyles);
   const shared = useColors();
   const theme = useRoleTheme();
+  const t = useT();
   const schedules = useQuery({ queryKey: ['doses', 'schedules'], queryFn: loadActiveSchedules });
   const history = useQuery({ queryKey: ['doses', 'history'], queryFn: () => loadHistory(7) });
 
@@ -30,10 +33,10 @@ export default function AlarmsScreen() {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: theme.background }]} edges={['top']}>
       <AppHeader
-        title="Alarms"
+        title={t('tabs.alarms')}
         back={false}
         right={
-          <Button label="Settings" icon="settings" variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/alarm-setup')} />
+          <Button label={t('alarmsTab.settings')} icon="settings" variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/alarm-setup')} />
         }
       />
       <ScrollView
@@ -50,15 +53,15 @@ export default function AlarmsScreen() {
         }
       >
         <Text variant="label" color={shared.textSecondary}>
-          Active schedules
+          {t('alarmsTab.active')}
         </Text>
         {schedules.isPending ? <ActivityIndicator color={theme.accent} /> : null}
         {schedules.isError ? (
           <EmptyState
             icon="wifi-off"
-            title="Could not load your alarms"
+            title={t('alarmsTab.loadFailed')}
             message={errorMessage(schedules.error)}
-            actionLabel="Try again"
+            actionLabel={t('common.tryAgain')}
             onAction={() => void schedules.refetch()}
           />
         ) : null}
@@ -66,9 +69,9 @@ export default function AlarmsScreen() {
           <Card>
             <EmptyState
               icon="bell-off"
-              title="No reminders running"
-              message="Open a prescription and tap Start reminders, or scan a new one."
-              actionLabel="Scan prescription"
+              title={t('alarmsTab.none')}
+              message={t('alarmsTab.noneBody')}
+              actionLabel={t('common.scanPrescription')}
               onAction={() => router.push('/scan')}
             />
           </Card>
@@ -80,21 +83,26 @@ export default function AlarmsScreen() {
             <Card
               key={schedule.prescriptionId}
               onPress={() => router.push({ pathname: '/schedule', params: { id: schedule.prescriptionId } })}
-              accessibilityLabel="Open schedule"
+              accessibilityLabel={t('alarmsTab.openSchedule')}
             >
               <View style={styles.row}>
                 <Icon name="bell" size={20} color={theme.accent} />
                 <View style={styles.flex}>
-                  <Text variant="bodyStrong">{schedule.doctorName || 'Prescription'}</Text>
+                  <Text variant="bodyStrong">{schedule.doctorName || t('common.prescription')}</Text>
                   <Text variant="caption" color={shared.textSecondary}>
-                    {daily.length} {daily.length === 1 ? 'medicine' : 'medicines'} · {times.size}{' '}
-                    {times.size === 1 ? 'alarm' : 'alarms'} a day
+                    {t(daily.length === 1 ? 'common.medicines.one' : 'common.medicines.other', {
+                      count: daily.length,
+                    })}{' '}
+                    ·{' '}
+                    {t(times.size === 1 ? 'alarmsTab.alarmsPerDay.one' : 'alarmsTab.alarmsPerDay.other', {
+                      count: times.size,
+                    })}
                   </Text>
                 </View>
                 {schedule.verifiedBy ? (
-                  <Badge label="Verified" tone="success" icon="shield" />
+                  <Badge label={t('common.verified')} tone="success" icon="shield" />
                 ) : (
-                  <Badge label="Unverified" tone="warning" />
+                  <Badge label={t('common.unverified')} tone="warning" />
                 )}
               </View>
             </Card>
@@ -104,12 +112,12 @@ export default function AlarmsScreen() {
         <TestAlarmButtons />
 
         <Text variant="label" color={shared.textSecondary}>
-          Last 7 days
+          {t('alarmsTab.last7')}
         </Text>
         {history.isPending ? <ActivityIndicator color={theme.accent} /> : null}
         {history.data?.length === 0 ? (
           <Card>
-            <Text color={shared.textSecondary}>Taken, snoozed, skipped and missed doses will show here.</Text>
+            <Text color={shared.textSecondary}>{t('alarmsTab.historyEmpty')}</Text>
           </Card>
         ) : null}
         {history.data && history.data.length > 0 ? (
@@ -120,14 +128,14 @@ export default function AlarmsScreen() {
               return (
                 <View key={row.id} style={[styles.historyRow, index > 0 && styles.divider]}>
                   <View style={styles.flex}>
-                    <Text variant="bodyStrong">{row.medicine}</Text>
+                    <Text variant="bodyStrong">{fromEnglish(row.medicine, t)}</Text>
                     <Text variant="caption" color={shared.textSecondary}>
                       {when.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}
                       {formatClockTime(row.scheduled_at)}
-                      {row.skip_reason ? ` · ${row.skip_reason}` : ''}
+                      {row.skip_reason ? ` · ${fromEnglish(row.skip_reason, t)}` : ''}
                     </Text>
                   </View>
-                  <Badge label={status.label} tone={status.tone} />
+                  <Badge label={t(status.label)} tone={status.tone} />
                 </View>
               );
             })}

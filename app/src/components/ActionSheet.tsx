@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useT } from '@/i18n';
 import { radii, sizes, spacing, useColors, useThemedStyles, type RoleTheme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
@@ -23,10 +24,11 @@ interface ActionSheetProps {
 export function ActionSheet({ visible, title, actions, onClose }: ActionSheetProps) {
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
+  const t = useT();
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close menu">
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('sheet.closeMenu')}>
         {/* Taps on the sheet itself shouldn't close it. */}
         <Pressable onPress={() => undefined} accessible={false}>
           <SafeAreaView edges={['bottom']} style={styles.sheet}>
@@ -57,7 +59,7 @@ export function ActionSheet({ visible, title, actions, onClose }: ActionSheetPro
             >
               <Icon name="x" size={20} color={colors.textSecondary} />
               <Text variant="bodyStrong" color={colors.textSecondary}>
-                Cancel
+                {t('common.cancel')}
               </Text>
             </Pressable>
           </SafeAreaView>

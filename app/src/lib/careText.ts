@@ -1,3 +1,5 @@
+import { translate } from '@/i18n/translate';
+
 const HIS = new Set(['father', 'grandfather', 'husband', 'son', 'brother', 'uncle']);
 const HER = new Set(['mother', 'grandmother', 'wife', 'daughter', 'sister', 'aunt']);
 
@@ -15,7 +17,7 @@ export function possessiveFor(relation: string | null | undefined): string {
 
 export function joinNames(names: string[]): string {
   if (names.length <= 1) return names[0] ?? '';
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return `${names.slice(0, -1).join(', ')} ${translate('common.and')} ${names[names.length - 1]}`;
 }
 
 // Alarm title for a caregiver's dose; null keeps the usual "Time for your … medicine".
@@ -23,9 +25,12 @@ export function caregiverAlarmTitle(people: CarePerson[]): string | null {
   const unique = people.filter((p, i) => people.findIndex((q) => q.name === p.name) === i);
   if (unique.length === 0) return null;
   if (unique.length === 1) {
-    return `Time to give ${unique[0].name} ${possessiveFor(unique[0].relation)} medicine`;
+    return translate('alarm.giveOne', {
+      name: unique[0].name,
+      possessive: possessiveFor(unique[0].relation),
+    });
   }
-  return `Time to give ${joinNames(unique.map((p) => p.name))} their medicine`;
+  return translate('alarm.giveMany', { names: joinNames(unique.map((p) => p.name)) });
 }
 
 export function possessiveName(name: string): string {

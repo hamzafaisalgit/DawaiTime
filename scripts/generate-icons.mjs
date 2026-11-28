@@ -1,4 +1,4 @@
-// Renders the DawaiYaad mark (white capsule on patient green) into the app's icon and splash PNGs.
+// Renders the DawaiTime mark (white capsule on patient green) into the app's icon and splash PNGs.
 // Run from the repo root: node scripts/generate-icons.mjs
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';

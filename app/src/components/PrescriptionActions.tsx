@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert } from 'react-native';
 
+import { useT, type Translate } from '@/i18n';
 import { errorMessage } from '@/lib/errors';
 import {
   deletePrescription,
@@ -16,43 +17,28 @@ import { sizes, useRoleTheme } from '@/theme';
 import { ActionSheet, type SheetAction } from './ActionSheet';
 import { IconButton } from './IconButton';
 
-const PERMANENT = "This can't be undone.";
-
-function deleteCopy(ctx: DeleteContext): { title: string; message: string } {
+function deleteCopy(ctx: DeleteContext, t: Translate): { title: string; message: string } {
+  const permanent = t('actions.permanent');
   if (ctx.heldAt) {
     return {
-      title: 'Cancel reservation and delete?',
-      message: `Your reservation at ${ctx.heldAt} will be cancelled and the prescription deleted. ${PERMANENT}`,
+      title: t('actions.cancelReservationTitle'),
+      message: `${t('actions.cancelReservationBody', { pharmacy: ctx.heldAt })} ${permanent}`,
     };
   }
+  const title = t('actions.deleteTitle');
   if (ctx.openRequests > 0) {
-    return {
-      title: 'Delete this prescription?',
-      message: `Pharmacies still checking it will be told you cancelled. ${PERMANENT}`,
-    };
+    return { title, message: `${t('actions.openRequestsBody')} ${permanent}` };
   }
   switch (ctx.status) {
     case 'scanned':
-      return {
-        title: 'Delete this prescription?',
-        message: `The photo and medicine list will be removed. ${PERMANENT}`,
-      };
+      return { title, message: `${t('actions.scannedBody')} ${permanent}` };
     case 'sent':
-      return {
-        title: 'Delete this prescription?',
-        message: `No pharmacy is checking it any more. ${PERMANENT}`,
-      };
+      return { title, message: `${t('actions.sentBody')} ${permanent}` };
     case 'collected':
     case 'active':
-      return {
-        title: 'Delete this prescription?',
-        message: `Its alarms and dose history will be deleted too. ${PERMANENT}`,
-      };
+      return { title, message: `${t('actions.activeBody')} ${permanent}` };
     default:
-      return {
-        title: 'Delete this prescription?',
-        message: `The pharmacy replies will be deleted with it. ${PERMANENT}`,
-      };
+      return { title, message: `${t('actions.defaultBody')} ${permanent}` };
   }
 }
 
@@ -60,6 +46,7 @@ function deleteCopy(ctx: DeleteContext): { title: string; message: string } {
 // delete, for screens that show the deleted prescription.
 export function usePrescriptionActions({ leave = false }: { leave?: boolean } = {}) {
   const queryClient = useQueryClient();
+  const t = useT();
   const [context, setContext] = useState<DeleteContext | null>(null);
   const [loading, setLoading] = useState(false);
   const [working, setWorking] = useState(false);
@@ -75,7 +62,7 @@ export function usePrescriptionActions({ leave = false }: { leave?: boolean } = 
     try {
       setContext(await loadDeleteContext(id));
     } catch (error) {
-      Alert.alert('Could not open this prescription', errorMessage(error));
+      Alert.alert(t('actions.openFailed'), errorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -86,9 +73,9 @@ export function usePrescriptionActions({ leave = false }: { leave?: boolean } = 
     try {
       await stopReminders(ctx.alarmIds);
       refreshAll(ctx.id);
-      showToast('Reminders stopped', 'The prescription and its history are kept.');
+      showToast(t('actions.remindersStopped'), t('actions.remindersStoppedBody'));
     } catch (error) {
-      Alert.alert('Could not stop reminders', errorMessage(error));
+      Alert.alert(t('actions.stopFailed'), errorMessage(error));
     } finally {
       setWorking(false);
     }
@@ -103,52 +90,44 @@ export function usePrescriptionActions({ leave = false }: { leave?: boolean } = 
         queryClient.removeQueries({ queryKey: [key, ctx.id] });
       }
       refreshAll(ctx.id);
-      showToast('Prescription deleted');
+      showToast(t('actions.deleted'));
     } catch (error) {
-      Alert.alert('Could not delete', errorMessage(error));
+      Alert.alert(t('actions.deleteFailed'), errorMessage(error));
     } finally {
       setWorking(false);
     }
   };
 
   const confirmStop = (ctx: DeleteContext) => {
-    Alert.alert(
-      'Stop reminders?',
-      'Alarms for this prescription will stop. The prescription and its dose history stay.',
-      [
-        { text: 'Keep reminders', style: 'cancel' },
-        { text: 'Stop reminders', onPress: () => void runStop(ctx) },
-      ],
-    );
+    Alert.alert(t('actions.stopTitle'), t('actions.stopBody'), [
+      { text: t('actions.keepReminders'), style: 'cancel' },
+      { text: t('actions.stopReminders'), onPress: () => void runStop(ctx) },
+    ]);
   };
 
   const confirmDelete = (ctx: DeleteContext) => {
     if (ctx.remindersOn) {
-      Alert.alert(
-        'Stop reminders or delete?',
-        'Stop reminders turns off its alarms and keeps the prescription and dose history. Delete removes everything, including the history.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Stop reminders', onPress: () => void runStop(ctx) },
-          { text: 'Delete', style: 'destructive', onPress: () => void runDelete(ctx) },
-        ],
-      );
+      Alert.alert(t('actions.stopOrDeleteTitle'), t('actions.stopOrDeleteBody'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('actions.stopReminders'), onPress: () => void runStop(ctx) },
+        { text: t('actions.delete'), style: 'destructive', onPress: () => void runDelete(ctx) },
+      ]);
       return;
     }
-    const { title, message } = deleteCopy(ctx);
+    const { title, message } = deleteCopy(ctx, t);
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => void runDelete(ctx) },
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('actions.delete'), style: 'destructive', onPress: () => void runDelete(ctx) },
     ]);
   };
 
   const actions: SheetAction[] = context
     ? [
         ...(context.remindersOn
-          ? [{ label: 'Stop reminders', icon: 'bell-off' as const, onPress: () => confirmStop(context) }]
+          ? [{ label: t('actions.stopReminders'), icon: 'bell-off' as const, onPress: () => confirmStop(context) }]
           : []),
         {
-          label: 'Delete prescription',
+          label: t('actions.deletePrescription'),
           icon: 'trash-2',
           danger: true,
           onPress: () => confirmDelete(context),
@@ -159,7 +138,7 @@ export function usePrescriptionActions({ leave = false }: { leave?: boolean } = 
   const sheet: ReactNode = (
     <ActionSheet
       visible={context !== null}
-      title="Prescription"
+      title={t('common.prescription')}
       actions={actions}
       onClose={() => setContext(null)}
     />
@@ -171,6 +150,7 @@ export function usePrescriptionActions({ leave = false }: { leave?: boolean } = 
 // Header button for prescription screens.
 export function PrescriptionMenu({ prescriptionId }: { prescriptionId: string | undefined }) {
   const theme = useRoleTheme();
+  const t = useT();
   const { open, busy, sheet } = usePrescriptionActions({ leave: true });
 
   return (
@@ -180,7 +160,7 @@ export function PrescriptionMenu({ prescriptionId }: { prescriptionId: string | 
       ) : (
         <IconButton
           icon="more-horizontal"
-          accessibilityLabel="Prescription options"
+          accessibilityLabel={t('actions.menuA11y')}
           onPress={() => (prescriptionId ? void open(prescriptionId) : undefined)}
         />
       )}
