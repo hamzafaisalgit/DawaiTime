@@ -12,7 +12,9 @@ interface AppHeaderProps {
   title: string;
   subtitle?: string;
   back?: boolean;
+  /** Overrides the default action when the back button is pressed. */
   onBack?: () => void;
+  /** Content shown after the title, such as screen-specific actions. */
   right?: ReactNode;
 }
 

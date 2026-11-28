@@ -10,6 +10,7 @@ interface CardProps {
   accessibilityHint?: string;
   selected?: boolean;
   accessibilityLabel?: string;
+  /** Applied last, so callers can override the selected border or pressed opacity. */
   style?: ViewStyle;
 }
 
@@ -26,6 +27,7 @@ export function Card({
   const styles = useThemedStyles(makeStyles);
   const selectedStyle = selected && { borderColor: theme.accent, borderWidth: 2 };
 
+  // Only cards with a tap or long-press action are exposed as buttons.
   if (!onPress && !onLongPress) {
     return <View style={[styles.card, selectedStyle, style]}>{children}</View>;
   }
