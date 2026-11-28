@@ -1117,6 +1117,55 @@ a {
   max-width: none;
 }
 
+.login-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.judge-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--accent-soft);
+  border: 2px solid var(--accent);
+}
+
+.judge-card h2 {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text);
+  margin: 0;
+}
+
+.judge-badge {
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.judge-card .copy-field {
+  background: var(--surface);
+}
+
+@media (min-width: 860px) {
+  .login-stack {
+    max-width: 880px;
+  }
+
+  .login-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
 @media (min-width: 720px) {
   .landing {
     padding: 0 24px 48px;
