@@ -6,7 +6,7 @@ import { CopyField } from '../components/Credentials';
 import { supabase } from '../lib/supabase';
 
 const DEMO_EMAIL = (import.meta.env.VITE_DEMO_ADMIN_EMAIL ?? '').trim() || 'admin@gmail.com';
-const DEMO_PASSWORD = (import.meta.env.VITE_DEMO_ADMIN_PASSWORD ?? '').trim() || 'admin123';
+const DEMO_PASSWORD = (import.meta.env.VITE_DEMO_ADMIN_PASSWORD ?? '').trim() || 'admin.123';
 
 function friendlyError(message: string): string {
   if (/invalid login credentials/i.test(message)) return 'Wrong email or password.';
