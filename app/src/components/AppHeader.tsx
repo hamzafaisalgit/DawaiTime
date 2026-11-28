@@ -11,12 +11,15 @@ interface AppHeaderProps {
   title: string;
   subtitle?: string;
   back?: boolean;
+  /** Overrides the default action when the back button is pressed. */
   onBack?: () => void;
+  /** Content shown after the title, such as screen-specific actions. */
   right?: ReactNode;
 }
 
 export function AppHeader({ title, subtitle, back = true, onBack, right }: AppHeaderProps) {
   const colors = useColors();
+  // A screen opened directly may have no navigation history to return to.
   const handleBack = onBack ?? (() => (router.canGoBack() ? router.back() : undefined));
 
   return (
