@@ -106,8 +106,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         android: {
           extraMavenRepos: [notifeeMavenRepo],
-          enableMinifyInReleaseBuilds: true,
-          enableShrinkResourcesInReleaseBuilds: true,
+          // R8 minification and resource shrinking stay off: the alarm clips in res/raw are only
+          // referenced by name from JS, so the shrinker would strip them, and release-only R8
+          // issues crash at launch. The preview APK is still arm64-only (see eas.json).
+          enableMinifyInReleaseBuilds: false,
+          enableShrinkResourcesInReleaseBuilds: false,
         },
       },
     ],

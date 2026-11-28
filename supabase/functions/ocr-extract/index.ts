@@ -1,12 +1,13 @@
-import { GoogleGenAI } from 'npm:@google/genai@1';
-
 import { getCaller } from '../_shared/auth.ts';
 import { errorResponse, json, preflight, readJson, UUID } from '../_shared/cors.ts';
 import { adminClient } from '../_shared/supabaseAdmin.ts';
-import { INSTRUCTIONS, MEAL_TIMINGS, RESPONSE_SCHEMA } from './prompt.ts';
+import { MEAL_TIMINGS, OCR_SYSTEM_PROMPT } from './prompt.ts';
 
 // The app waits up to 40 s in total, so give the model a little less than that.
 const MODEL_TIMEOUT_MS = 35_000;
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+// Overridable with the GROQ_MODEL secret, so the model can change without a redeploy.
+const DEFAULT_GROQ_MODEL = 'qwen/qwen3.8-27b';
 // Trigram similarity at or above this counts as "the same medicine" as a catalogue entry.
 const MATCH_THRESHOLD = 0.45;
 const UNMATCHED_CONFIDENCE_CAP = 0.5;
@@ -91,7 +92,7 @@ function normaliseForm(raw: string): string {
 // The model output is untrusted: coerce every field into the shape the table expects.
 function parseModelResult(raw: unknown): ModelResult {
   const obj = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
-  const list = Array.isArray(obj.medicines) ? obj.medicines : [];
+  const list = Array.isArray(obj.items) ? obj.items : Array.isArray(obj.medicines) ? obj.medicines : [];
   const medicines = list.map((entry): ModelMedicine => {
     const m = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
     const timing = MEAL_TIMINGS.find((t) => t === m.timing) ?? 'any';
@@ -127,43 +128,76 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-async function readPrescription(base64: string, mimeType: string): Promise<ModelResult> {
-  const apiKey = Deno.env.get('GEMINI_API_KEY');
-  const model = Deno.env.get('GEMINI_MODEL');
-  if (!apiKey || !model) throw new Error('GEMINI_API_KEY or GEMINI_MODEL is not set');
+// Reasoning models may wrap the JSON in <think> blocks or code fences; keep only the object.
+function extractJson(text: string): unknown {
+  const cleaned = text.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start === -1 || end <= start) throw new Error('Model reply contained no JSON object');
+  return JSON.parse(cleaned.slice(start, end + 1));
+}
+
+async function callGroqOCR(base64Image: string, mimeType: string): Promise<unknown> {
+  const apiKey = Deno.env.get('GROQ_API_KEY');
+  if (!apiKey) throw new Error('Missing GROQ_API_KEY');
+  const model = Deno.env.get('GROQ_MODEL') || DEFAULT_GROQ_MODEL;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS);
   try {
-    const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model,
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            { inlineData: { mimeType, data: base64 } },
-            { text: 'Read this prescription and return the medicines.' },
-          ],
-        },
-      ],
-      config: {
-        systemInstruction: INSTRUCTIONS,
-        responseMimeType: 'application/json',
-        responseSchema: RESPONSE_SCHEMA,
-        temperature: 0.1,
-        abortSignal: controller.signal,
+    const res = await fetch(GROQ_URL, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
       },
+      body: JSON.stringify({
+        model,
+        temperature: 0.1,
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content: `${OCR_SYSTEM_PROMPT}
+Return strictly valid JSON with an "items" array.`,
+          },
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'image_url',
+                image_url: { url: `data:${mimeType};base64,${base64Image}` },
+              },
+              {
+                type: 'text',
+                text: 'Extract all medicines, strengths, dosages, frequencies, slots, and duration_days from this prescription as JSON.',
+              },
+            ],
+          },
+        ],
+      }),
     });
-    const text = response.text;
-    if (!text) throw new Error('Empty model response');
-    return parseModelResult(JSON.parse(text));
+
+    if (!res.ok) {
+      // Logged server-side only; the client gets a plain model_error.
+      throw new Error(`Groq failed (${res.status}): ${(await res.text()).slice(0, 500)}`);
+    }
+
+    const body = await res.json();
+    const rawText = body?.choices?.[0]?.message?.content;
+    if (typeof rawText !== 'string' || !rawText.trim()) throw new Error('Empty response from Groq');
+    return extractJson(rawText);
   } catch (error) {
     if (controller.signal.aborted) throw new TimeoutError('Model call timed out');
     throw error;
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function readPrescription(base64: string, mimeType: string): Promise<ModelResult> {
+  return parseModelResult(await callGroqOCR(base64, mimeType));
 }
 
 function sameBrand(catalogueName: string, written: string): boolean {

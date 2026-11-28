@@ -1,5 +1,3 @@
-import { Type, type Schema } from 'npm:@google/genai@1';
-
 export const MEAL_TIMINGS = [
   'before_meal',
   'after_meal',
@@ -9,13 +7,14 @@ export const MEAL_TIMINGS = [
   'any',
 ] as const;
 
-export const INSTRUCTIONS = `You read photos of handwritten or printed doctor prescriptions from Pakistan and return the medicines as structured data.
+// Groq's JSON mode guarantees valid JSON but not a schema, so the exact shape is spelled out here.
+export const OCR_SYSTEM_PROMPT = `You read photos of handwritten or printed doctor prescriptions from Pakistan and return the medicines as structured data.
 
 First decide:
 - is_prescription: false if the photo is clearly not a prescription (a selfie, a receipt, a random page).
 - legible: false if it is a prescription but too blurry, dark or cut off to read any medicine.
 
-For each medicine line return:
+For each medicine line return an item with:
 - medicine_name: the brand or generic name as written, corrected to the usual spelling (e.g. "Augmentin", "Risek", "Panadol"). Do not include the form or strength in the name.
 - strength: e.g. "625mg", "20mg", "120mg/5ml". Empty string if not written.
 - form: one of tablet, capsule, syrup, suspension, injection, drops, cream, ointment, inhaler, sachet, other.
@@ -34,62 +33,27 @@ For each medicine line return:
 - confidence: 0 to 1. High (0.9+) only when the name and dose are clearly legible. Lower it when handwriting is unclear or you guessed.
 
 Also return doctor_name if a doctor or clinic name is visible, otherwise an empty string.
-Only include medicines. Ignore diagnosis, tests, advice and signatures. Never invent medicines that are not on the page.`;
+Only include medicines. Ignore diagnosis, tests, advice and signatures. Never invent medicines that are not on the page.
 
-const medicineSchema: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    medicine_name: { type: Type.STRING },
-    strength: { type: Type.STRING },
-    form: { type: Type.STRING },
-    morning: { type: Type.NUMBER },
-    noon: { type: Type.NUMBER },
-    night: { type: Type.NUMBER },
-    timing: { type: Type.STRING, enum: [...MEAL_TIMINGS] },
-    duration_days: { type: Type.INTEGER, nullable: true },
-    total_qty: { type: Type.INTEGER, nullable: true },
-    dose_note: { type: Type.STRING },
-    as_needed: { type: Type.BOOLEAN },
-    confidence: { type: Type.NUMBER },
-  },
-  required: [
-    'medicine_name',
-    'strength',
-    'form',
-    'morning',
-    'noon',
-    'night',
-    'timing',
-    'duration_days',
-    'total_qty',
-    'dose_note',
-    'as_needed',
-    'confidence',
-  ],
-  propertyOrdering: [
-    'medicine_name',
-    'strength',
-    'form',
-    'morning',
-    'noon',
-    'night',
-    'timing',
-    'duration_days',
-    'total_qty',
-    'dose_note',
-    'as_needed',
-    'confidence',
-  ],
-};
-
-export const RESPONSE_SCHEMA: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    is_prescription: { type: Type.BOOLEAN },
-    legible: { type: Type.BOOLEAN },
-    doctor_name: { type: Type.STRING },
-    medicines: { type: Type.ARRAY, items: medicineSchema },
-  },
-  required: ['is_prescription', 'legible', 'doctor_name', 'medicines'],
-  propertyOrdering: ['is_prescription', 'legible', 'doctor_name', 'medicines'],
-};
+Reply with one JSON object only, no other text, exactly in this shape:
+{
+  "is_prescription": true,
+  "legible": true,
+  "doctor_name": "",
+  "items": [
+    {
+      "medicine_name": "Augmentin",
+      "strength": "625mg",
+      "form": "tablet",
+      "morning": 1,
+      "noon": 1,
+      "night": 1,
+      "timing": "after_meal",
+      "duration_days": 5,
+      "total_qty": null,
+      "dose_note": "",
+      "as_needed": false,
+      "confidence": 0.9
+    }
+  ]
+}`;

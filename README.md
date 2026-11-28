@@ -70,7 +70,7 @@ npx supabase link --project-ref <your-project-ref>
 | `admin-web/.env` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Same values as the app |
 | `admin-web/.env` | `VITE_APK_URL`, `VITE_APK_MIRROR_URL`, `VITE_DEMO_VIDEO_URL` | Download page; empty values hide that part |
 | `admin-web/.env` | `VITE_DEMO_*_EMAIL`, `VITE_DEMO_*_PASSWORD` | Demo logins shown on the download page |
-| Edge Function secrets | `GEMINI_API_KEY`, `GEMINI_MODEL` | Set with `npx supabase secrets set`, never in `app/` or `admin-web/` |
+| Edge Function secrets | `GROQ_API_KEY`, `GROQ_MODEL` (optional, defaults to `qwen/qwen3.8-27b`) | Set with `npx supabase secrets set`, never in `app/` or `admin-web/` |
 
 The service role key is only ever available inside Edge Functions (Supabase injects it). Never put it in the app or the admin website.
 
@@ -101,10 +101,10 @@ The script sets the roles, gives the patient a normal routine, and makes the dem
 
 ```bash
 npx supabase functions deploy <name> --use-api --no-verify-jwt
-npx supabase secrets set GEMINI_API_KEY=... GEMINI_MODEL=...
+npx supabase secrets set GROQ_API_KEY=...          # optional: GROQ_MODEL=...
 ```
 
-Functions: `admin-review`, `ocr-extract` (reads the photo with Gemini), `send-request` (also schedules the demo pharmacies' automatic reply), `submit-reply`, `confirm-pickup`. Shared code lives in `supabase/functions/_shared/`.
+Functions: `admin-review`, `ocr-extract` (reads the photo with a Groq vision model), `send-request` (also schedules the demo pharmacies' automatic reply), `submit-reply`, `confirm-pickup`. Shared code lives in `supabase/functions/_shared/`.
 
 The gateway JWT check is turned off per function in `supabase/config.jsonc` because it doesn't support the newer JWT signing keys. Every function verifies the caller itself with `supabase/functions/_shared/auth.ts`, so keep that call at the top of any new function.
 
