@@ -41,6 +41,8 @@ const WINDOW_DAYS = 7;
 const SNOOZE_MS = 5 * 60_000;
 const MISSED_AFTER_MS = 30 * 60_000;
 const RING_FOR_MS = 2 * 60_000;
+// Alarms ringing now or due this soon are never cancelled, replaced or re-created by a reschedule.
+const HANDS_OFF_MS = 60_000;
 const DOSE_PREFIX = 'dose_';
 const SNOOZE_PREFIX = 'snooze_';
 const TEST_PREFIX = 'test_';
@@ -225,6 +227,24 @@ async function signedIn(): Promise<boolean> {
   return Boolean(data.session);
 }
 
+// Ids of alarm notifications on screen now, plus scheduled ones that fire within HANDS_OFF_MS.
+async function untouchableIds(now: number): Promise<{ ids: Set<string>; scheduled: Set<string> }> {
+  const [displayed, triggers] = await Promise.all([
+    notifee.getDisplayedNotifications(),
+    notifee.getTriggerNotifications(),
+  ]);
+  const ids = new Set(displayed.flatMap((d) => (d.id ? [d.id] : [])));
+  const scheduled = new Set<string>();
+  for (const t of triggers) {
+    const id = t.notification.id;
+    if (!id) continue;
+    scheduled.add(id);
+    const at = t.trigger.type === TriggerType.TIMESTAMP ? t.trigger.timestamp : 0;
+    if (at <= now + HANDS_OFF_MS) ids.add(id);
+  }
+  return { ids, scheduled };
+}
+
 async function cancelByPrefix(prefixes: string[], keep: Set<string> = new Set()) {
   const ids = await notifee.getTriggerNotificationIds();
   const stale = ids.filter((id) => prefixes.some((p) => id.startsWith(p)) && !keep.has(id));
@@ -247,15 +267,20 @@ async function rescheduleNow(): Promise<void> {
   const entries = buildEntries(await loadActiveSchedules());
   const groups = doseGroups(entries, new Date(now.getTime() + 5_000), until);
   const logged = new Set((await loadLogs(now, until)).map((l) => logKey(l.alarm_id, l.scheduled_at)));
+  const handsOff = await untouchableIds(now.getTime());
 
   const desired = new Map<string, DoseGroup>();
   for (const group of groups) {
+    const id = `${DOSE_PREFIX}${group.key}`;
+    if (handsOff.ids.has(id)) continue;
+    // Due within the minute: only set it if it isn't set yet (reminders just started).
+    if (group.at.getTime() <= now.getTime() + HANDS_OFF_MS && handsOff.scheduled.has(id)) continue;
     const pending = group.doses.filter((d) => !logged.has(logKey(d.alarmId, group.at)));
     if (pending.length === 0) continue;
-    desired.set(`${DOSE_PREFIX}${group.key}`, { ...group, doses: pending });
+    desired.set(id, { ...group, doses: pending });
   }
 
-  await cancelByPrefix([DOSE_PREFIX], new Set(desired.keys()));
+  await cancelByPrefix([DOSE_PREFIX], new Set([...desired.keys(), ...handsOff.ids]));
   for (const [id, group] of desired) {
     await scheduleAt(buildNotification(id, payloadFor(group)), group.at.getTime());
   }

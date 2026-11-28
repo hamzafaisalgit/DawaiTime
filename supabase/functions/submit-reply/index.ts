@@ -4,6 +4,7 @@ import { createReply, ReplyError, type Verdict } from '../_shared/reply.ts';
 import { adminClient } from '../_shared/supabaseAdmin.ts';
 
 const VERDICTS = new Set<Verdict>(['verified', 'corrected', 'unreadable']);
+const CANCELLED = 'The patient cancelled this prescription';
 
 Deno.serve(async (req) => {
   const early = preflight(req);
@@ -36,7 +37,8 @@ Deno.serve(async (req) => {
     .select('id, status, expires_at, pharmacy_id')
     .eq('id', requestId)
     .maybeSingle();
-  if (!request) return errorResponse('Request not found', 404, 'not_found');
+  // Deleting a prescription removes its requests, so a missing request means the patient cancelled.
+  if (!request) return errorResponse(CANCELLED, 410, 'cancelled');
   const { data: pharmacy } = await admin
     .from('pharmacies')
     .select('owner_id, status')
@@ -45,6 +47,7 @@ Deno.serve(async (req) => {
   if (!pharmacy || pharmacy.owner_id !== caller.user.id || pharmacy.status !== 'approved') {
     return errorResponse('This request belongs to another pharmacy', 403, 'wrong_pharmacy');
   }
+  if (request.status === 'cancelled') return errorResponse(CANCELLED, 410, 'cancelled');
   if (request.status !== 'sent') {
     return errorResponse('You have already replied to this request', 409, 'already_replied');
   }

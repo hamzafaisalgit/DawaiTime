@@ -13,6 +13,7 @@ import {
 } from '@/components/VerifyLineCard';
 import { useNow } from '@/hooks/useNow';
 import { errorMessage } from '@/lib/errors';
+import { FunctionCallError } from '@/lib/functions';
 import { formatCountdown, formatKm, formatRupees } from '@/lib/format';
 import { computeTotal } from '@/services/prescriptions';
 import {
@@ -137,6 +138,17 @@ function VerifyForm({ data }: { data: VerifyData }) {
       );
       router.back();
     } catch (error) {
+      if (error instanceof FunctionCallError && error.code === 'cancelled') {
+        void queryClient.invalidateQueries({ queryKey: ['inbox'] });
+        void queryClient.invalidateQueries({ queryKey: ['cancellations'] });
+        Alert.alert(
+          'The patient cancelled this prescription',
+          'They deleted it, so there is nothing to reply to.',
+          [{ text: 'Back to requests', onPress: () => router.replace('/requests') }],
+          { cancelable: false },
+        );
+        return;
+      }
       Alert.alert('Could not send the reply', errorMessage(error));
     } finally {
       setSending(null);

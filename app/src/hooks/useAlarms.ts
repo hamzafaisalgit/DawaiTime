@@ -31,7 +31,13 @@ export function openAlarmScreen(notificationId: string, payload: AlarmPayload, t
   });
 }
 
-// Keeps the rolling 7-day window of alarms filled and records missed doses.
+async function alarmOnScreen(): Promise<boolean> {
+  const displayed = await notifee.getDisplayedNotifications();
+  return displayed.some((d) => isAlarmChannel(d.notification.android?.channelId));
+}
+
+// Keeps the rolling 7-day window of alarms filled and records missed doses. While an alarm is
+// ringing (often the reason the app just came to the front) it waits for the next resume.
 export function useAlarmMaintenance(patientId: string | undefined) {
   useEffect(() => {
     if (!patientId) return;
@@ -39,7 +45,9 @@ export function useAlarmMaintenance(patientId: string | undefined) {
       console.warn('alarm maintenance failed', error instanceof Error ? error.message : error);
     const run = () => {
       // Missed doses are recorded even if rescheduling is blocked (e.g. exact alarms turned off).
-      rescheduleAll()
+      alarmOnScreen()
+        .catch(() => false)
+        .then((ringing) => (ringing ? undefined : rescheduleAll()))
         .catch(warn)
         .finally(() => void recordMissedDoses().catch(warn));
     };
@@ -78,6 +86,8 @@ async function openRingingAlarm(): Promise<boolean> {
 }
 
 // Opens the full-screen alarm when one rings or is tapped while the app is running or launching.
+// This only navigates: the notification keeps ringing (it is the only alarm sound) until the user
+// acts on it or it times out, so nothing here may cancel, update or re-post it.
 export function useAlarmRouting(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
@@ -98,7 +108,12 @@ export function useAlarmRouting(enabled: boolean) {
         void handleAlarmAction(event);
         return;
       }
-      if (event.type === EventType.DELIVERED || event.type === EventType.PRESS) {
+      if (event.type === EventType.PRESS) {
+        openAlarmScreen(notification.id, payload);
+      }
+      // Notifee can report the app as foreground while it is only alive behind the lock screen;
+      // open the screen on delivery only when the user is actually in the app.
+      if (event.type === EventType.DELIVERED && AppState.currentState === 'active') {
         openAlarmScreen(notification.id, payload);
       }
     });
